@@ -9,6 +9,7 @@ const { PGlite } = await import(pathToFileURL(modulePath).href);
 const db = new PGlite();
 await db.exec("create role anon; create role authenticated;");
 await db.exec(await readFile(new URL("./supabase/meetpick-v2.sql", import.meta.url), "utf8"));
+await db.exec(await readFile(new URL("./supabase/participant-results.sql", import.meta.url), "utf8"));
 await db.exec("set role anon;");
 const input = {
   name: "테스트 모임", participantLimit: 2, year: 2026, month: 10, rangeStart: 2, rangeEnd: 8,
@@ -28,6 +29,8 @@ await assert.rejects(call("meetpick_get_availability", [code, guest.responseId, 
 assert.equal((await call("meetpick_get_availability", [code, guest.responseId, guest.editToken])).availability[5].startTime, "15:30");
 await assert.rejects(call("meetpick_get_results", [code, "wrong"]), /INVALID_HOST_TOKEN/);
 const record = await call("meetpick_get_results", [code, created.hostToken]);
+assert.deepEqual(record.responses.map((r) => r.isHost), [true, false]);
+assert.equal(record.responses[1].availability[5].startTime, "15:30");
 assert.deepEqual(calculateResults(record).bestSlots.map(({ startTime, endTime, count }) => ({ startTime, endTime, count })), [{ startTime: "15:30", endTime: "16:30", count: 2 }]);
 await assert.rejects(db.query("select * from meetpick_private.responses"), /permission denied/);
 await assert.rejects(call("meetpick_submit_availability", [code, JSON.stringify({ availability: { 5: { periods: ["evening"] } } })]), /MEETING_FULL/);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createApiHandler } from "./server/api.mjs";
-import { MeetingsStore } from "./server/meetings-store.mjs";
+import { MeetingsStore, calculateResults } from "./server/meetings-store.mjs";
 import { SupabaseMeetingsStore } from "./server/supabase-store.mjs";
 
 const meetingInput = {
@@ -17,6 +17,18 @@ const meetingInput = {
     6: { periods: ["evening"], startTime: "21:00" },
   },
 };
+
+test("equal counts with different participants remain separate and detailed responses stay host-only", async () => {
+  const store = new MeetingsStore();
+  const created = await store.createMeeting({ ...meetingInput, hostAvailability: {5:{periods:['afternoon'],startTime:'12:00',endTime:'14:00'}} });
+  await store.submitAvailability(created.meeting.code, {availability:{5:{periods:['afternoon'],startTime:'12:00',endTime:'13:00'}}});
+  await store.submitAvailability(created.meeting.code, {availability:{5:{periods:['afternoon'],startTime:'13:00',endTime:'14:00'}}});
+  const result = store.getResults(created.meeting.code, created.hostToken);
+  assert.deepEqual(result.participants.map((p) => p.label), ['주최자','참여자 1','참여자 2']);
+  assert.deepEqual(result.bestSlots.map((s) => [s.startTime,s.endTime,s.participantIndexes]), [['12:00','13:00',[0,1]],['13:00','14:00',[0,2]]]);
+  assert.throws(() => store.getResults(created.meeting.code, 'wrong'), /INVALID_HOST_TOKEN/);
+  assert.equal(JSON.stringify(result).includes('editToken'), false);
+});
 
 test("meeting store creates, updates and aggregates schedules", async () => {
   const store = new MeetingsStore();

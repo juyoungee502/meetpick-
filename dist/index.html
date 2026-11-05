@@ -147,7 +147,7 @@
         <div class="flow-copy compact">
           <span class="step-badge">✣ LIVE RESULT</span>
           <h1 id="results-title">우리 언제 만날까요?</h1>
-          <p>친구들이 고른 시간을 모았어요. 새로고침하면 최신 결과를 볼 수 있어요.</p>
+          <p>친구들의 일정을 살펴보고 함께 만날 시간을 골라요.</p>
         </div>
         <div class="result-summary-card">
           <div><small>현재 응답</small><strong id="resultResponseCount">1명</strong></div>
@@ -155,9 +155,18 @@
           <button id="refreshResults" type="button" aria-label="결과 새로고침">↻</button>
         </div>
         <button class="results-button" id="enablePushResults" type="button">응답 완료 알림 켜기</button>
+        <section class="result-people-card" aria-labelledby="result-people-title">
+          <div class="people-heading"><div><span class="people-eyebrow">OUR PEOPLE</span><h2 id="result-people-title">우리 모임 친구들</h2><p>캐릭터를 누르면 일정을 볼 수 있어요.</p></div><span class="people-sparkle" aria-hidden="true">✦</span></div>
+          <div id="resultPeople" class="people-list" aria-live="polite"></div>
+          <p class="people-note">참여자는 응답한 순서대로 표시돼요.</p>
+        </section>
         <section class="best-slots-card">
           <div class="best-slots-head"><div><span>★</span><strong>가장 많이 겹치는 시간</strong></div><small>응답이 늘면 자동으로 바뀌어요</small></div>
           <div class="best-slots-list" id="bestSlotsList"><p>결과를 불러오는 중이에요.</p></div>
+        </section>
+        <section class="participant-schedules-card" aria-labelledby="participant-schedules-title">
+          <div class="schedules-heading"><div><span class="people-eyebrow">EACH SCHEDULE</span><h2 id="participant-schedules-title">친구별 가능 일정</h2><p>각자의 날짜와 시간을 보고 조율해 보세요.</p></div><span aria-hidden="true">✳</span></div>
+          <div id="participantSchedules" class="participant-schedules"></div>
         </section>
         <div class="result-tip"><span>✦</span><p id="resultStatus"><strong>아직 확정 전이에요</strong><br />모든 친구의 응답을 받은 뒤 최종 시간을 정해주세요.</p></div>
         <section id="finalPicker" class="best-slots-card" hidden>

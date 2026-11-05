@@ -50,7 +50,7 @@ function calculateResults(record) {
   const bounds = { morning: [360, 720], afternoon: [720, 1080], evening: [1080, 1440] };
   const minutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
   const format = (value) => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
-  for (const response of record.responses) {
+  for (const [participantIndex, response] of record.responses.entries()) {
     for (const [rawDay, value] of Object.entries(response.availability)) {
       const day = Number(rawDay);
       const responseSlots = new Set();
@@ -64,23 +64,29 @@ function calculateResults(record) {
         }
       }
       for (const key of responseSlots) {
-          slotCounts.set(key, (slotCounts.get(key) || 0) + 1);
+          if (!slotCounts.has(key)) slotCounts.set(key, new Set());
+          slotCounts.get(key).add(participantIndex);
       }
     }
   }
-  const slots = [...slotCounts.entries()].map(([key, count]) => {
+  const slots = [...slotCounts.entries()].map(([key, people]) => {
     const [day, period, minute] = key.split(":");
-    return { day: Number(day), period, startTime: format(Number(minute)), endTime: format(Number(minute) + 30), count, total: record.responses.length };
+    return { day: Number(day), period, startTime: format(Number(minute)), endTime: format(Number(minute) + 30), count: people.size, participantIndexes: [...people], total: record.responses.length };
   }).sort((a, b) => b.count - a.count || a.day - b.day || a.startTime.localeCompare(b.startTime));
   const merged = [];
   for (const slot of slots) {
     const previous = merged[merged.length - 1];
-    if (previous && previous.day === slot.day && previous.count === slot.count && previous.endTime === slot.startTime) previous.endTime = slot.endTime;
+    if (previous && previous.day === slot.day && previous.count === slot.count && previous.endTime === slot.startTime && previous.participantIndexes.join(',') === slot.participantIndexes.join(',')) previous.endTime = slot.endTime;
     else merged.push({ ...slot });
   }
   return {
     meeting: publicMeeting(record),
     totalResponses: record.responses.length,
+    participants: record.responses.map((response, index) => ({
+      label: response.isHost || index === 0 ? "주최자" : `참여자 ${index}`,
+      isHost: Boolean(response.isHost || index === 0),
+      availability: response.availability,
+    })),
     slots,
     bestSlots: merged.filter((slot) => slot.count === (slots[0]?.count || 0)).slice(0, 6),
   };

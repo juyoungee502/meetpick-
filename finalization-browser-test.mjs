@@ -16,6 +16,11 @@ try {
   const host = await context.newPage();
   await host.goto(origin);
   await host.locator('#resumeHost').click();
+  await host.getByRole('heading', {name:'친구별 가능 일정'}).waitFor();
+  assert.equal(await host.locator('.person-chip').count(), 2);
+  assert.match(await host.locator('#schedule-person-0').innerText(), /15:00–16:30/);
+  assert.match(await host.locator('#schedule-person-1').innerText(), /15:30–17:00/);
+  assert.match(await host.locator('.slot-people').first().innerText(), /주최자, 참여자 1/);
   await host.getByText('이 시간 선택').click();
   await host.locator('#finalStart').selectOption('15:30');
   await host.locator('#finalEnd').selectOption('16:30');

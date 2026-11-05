@@ -62,6 +62,60 @@ function applyMeetingToState(meeting) {
   $("#meetingName").value = meeting.name;
   $("#participantCount").value = meeting.participantLimit;
 }
+const resultFaces = ["🐻", "🐰", "🐱", "🐼", "🐸", "🐨", "🐯", "🦊"];
+const resultMinutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+const resultTime = (minute) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+function availabilityWindows(value) {
+  const bounds = { morning: [360, 720], afternoon: [720, 1080], evening: [1080, 1440] };
+  const windows = [];
+  for (const period of ["morning", "afternoon", "evening"]) {
+    if (!value.periods.includes(period)) continue;
+    const [first, last] = bounds[period];
+    const start = Math.max(first, value.startTime ? resultMinutes(value.startTime) : first);
+    const end = Math.min(last, value.endTime ? resultMinutes(value.endTime) : last);
+    if (end <= start) continue;
+    const previous = windows[windows.length - 1];
+    if (previous && previous[1] === start) previous[1] = end; else windows.push([start, end]);
+  }
+  return windows;
+}
+function resultPersonAvailable(participant, slot) {
+  const day = participant.availability[slot.day];
+  return Boolean(day && availabilityWindows(day).some(([start, end]) => start <= resultMinutes(slot.startTime) && end >= resultMinutes(slot.endTime)));
+}
+function renderResultPeople(results) {
+  const people = results.participants || [];
+  const overview = $("#resultPeople"), schedules = $("#participantSchedules");
+  overview.replaceChildren(); schedules.replaceChildren();
+  for (let index = 0; index < results.meeting.participantLimit; index += 1) {
+    const person = people[index], label = person?.label || `참여자 ${index}`;
+    const face = resultFaces[index % resultFaces.length];
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = `person-chip ${person ? "" : "waiting"}`;
+    chip.innerHTML = `<span class="person-face color-${index % 5}" aria-hidden="true">${face}</span><strong></strong><small>${person ? "응답 완료" : "응답 대기"}</small>`;
+    chip.querySelector("strong").textContent = label;
+    chip.addEventListener("click", () => document.getElementById(`schedule-person-${index}`).scrollIntoView({ behavior: "smooth", block: "center" }));
+    overview.append(chip);
+    const card = document.createElement("article"); card.className = "schedule-person"; card.id = `schedule-person-${index}`;
+    const header = document.createElement("div"); header.className = "schedule-person-head";
+    header.innerHTML = `<span class="person-face small color-${index % 5}" aria-hidden="true">${face}</span><div><strong></strong><small>${person ? "가능한 일정" : "아직 응답하지 않았어요"}</small></div><span class="schedule-status">${person ? "응답 완료" : "대기 중"}</span>`;
+    header.querySelector("strong").textContent = label; card.append(header);
+    if (person) {
+      const days = document.createElement("div"); days.className = "schedule-days";
+      for (const [rawDay, value] of Object.entries(person.availability).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+        const day = Number(rawDay), windows = availabilityWindows(value);
+        const weekday = weekdayLabels[new Date(results.meeting.year, results.meeting.month, day).getDay()];
+        const row = document.createElement("div"); row.className = "schedule-day";
+        const date = document.createElement("strong"); date.textContent = `${results.meeting.month + 1}월 ${day}일 (${weekday})`;
+        const time = document.createElement("span");
+        time.textContent = windows.length === 1 && windows[0][0] === 360 && windows[0][1] === 1440 ? "하루 종일 가능 · 06:00–24:00" : windows.map(([start, end]) => `${resultTime(start)}–${resultTime(end)}`).join(", ") || "시간 확인 필요";
+        row.append(date, time); days.append(row);
+      }
+      card.append(days);
+    }
+    schedules.append(card);
+  }
+}
 async function renderResultsScreen() {
   const list = $("#bestSlotsList");
   list.innerHTML = "<p>결과를 불러오는 중이에요.</p>";
@@ -76,6 +130,7 @@ async function renderResultsScreen() {
     const results = await MeetPickApi.getResults(state.meetingCode, token);
     $("#resultResponseCount").textContent = `${results.totalResponses}명`;
     $("#resultParticipantLimit").textContent = `${results.meeting.participantLimit}명`;
+    renderResultPeople(results);
     const complete = results.totalResponses === results.meeting.participantLimit;
     $("#resultStatus").textContent = complete ? "모두 응답했어요! 아래에서 함께 가능한 시간을 선택해 확정해주세요." : `${results.meeting.participantLimit - results.totalResponses}명의 응답을 기다리고 있어요.`;
     if (!results.bestSlots.length) {
@@ -84,7 +139,10 @@ async function renderResultsScreen() {
     }
     list.innerHTML = results.bestSlots.map((slot, index) => {
       const weekday = weekdayLabels[new Date(results.meeting.year, results.meeting.month, slot.day).getDay()];
-      return `<article class="best-slot"><b>${slot.day}</b><div><strong>${results.meeting.month + 1}월 ${slot.day}일 ${weekday}요일 · ${slot.startTime}–${slot.endTime}</strong><small>${slot.total}명 중 ${slot.count}명이 가능해요</small>${complete && slot.count === slot.total ? `<button class="choose-slot" data-slot="${index}" type="button">이 시간 선택</button>` : ""}</div><span>${slot.count}/${slot.total}</span></article>`;
+      const available = (results.participants || []).filter((person) => resultPersonAvailable(person, slot)).map((person) => person.label).join(", ");
+      const unavailable = (results.participants || []).filter((person) => !resultPersonAvailable(person, slot)).map((person) => person.label).join(", ");
+      const avatars = (slot.participantIndexes || []).map((i) => `<span class="overlap-face color-${i % 5}" aria-hidden="true">${resultFaces[i % resultFaces.length]}</span>`).join("");
+      return `<article class="best-slot"><b>${slot.day}</b><div><strong>${results.meeting.month + 1}월 ${slot.day}일 ${weekday}요일 · ${slot.startTime}–${slot.endTime}</strong><small>${slot.total}명 중 ${slot.count}명이 가능해요</small><div class="overlap-avatars" aria-label="가능한 참여자 ${available}">${avatars}</div><small class="slot-people">가능 · ${available || "없음"}${unavailable ? `<br>조율 필요 · ${unavailable}` : ""}</small>${complete && slot.count === slot.total ? `<button class="choose-slot" data-slot="${index}" type="button">이 시간 선택</button>` : ""}</div><span>${slot.count}/${results.meeting.participantLimit}</span></article>`;
     }).join("");
     if (complete && !results.bestSlots.some((slot) => slot.count === slot.total)) $("#resultStatus").textContent = "모두 응답했지만 함께 가능한 시간이 없어요. 친구들에게 시간 수정을 부탁해주세요.";
     list.querySelectorAll("[data-slot]").forEach((button) => button.addEventListener("click", () => selectFinalSlot(results.bestSlots[Number(button.dataset.slot)])));
