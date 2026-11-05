@@ -12,7 +12,7 @@
     "test:parser": "node --test parser-test.mjs",
     "eval:parser": "node parser-diversity-eval.mjs",
     "test:api": "node --test meeting-api-test.mjs",
-    "test:production": "node --test production-server-test.mjs",
+    "test:production": "node --test production-server-test.mjs vercel-adapter-test.mjs",
     "test:browser": "node browser-test.mjs"
   },
   "devDependencies": {

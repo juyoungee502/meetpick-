@@ -1,0 +1,8 @@
+.git
+.vercel
+node_modules
+.data
+.env*
+screenshots
+outputs
+.openai

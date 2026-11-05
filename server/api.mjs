@@ -16,6 +16,12 @@ function errorResponse(error) {
 }
 
 export async function readJson(request) {
+  // Vercel Functions can expose an already-parsed body as a lazy getter.
+  if (request.body !== undefined && request.body !== null) {
+    const raw = typeof request.body === "string" ? request.body : JSON.stringify(request.body);
+    if (Buffer.byteLength(raw, "utf8") > 256 * 1024) throw new Error("PAYLOAD_TOO_LARGE");
+    try { return typeof request.body === "string" ? JSON.parse(raw) : request.body; } catch { throw new Error("INVALID_JSON"); }
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {

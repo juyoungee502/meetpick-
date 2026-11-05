@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "dist",
+  "regions": ["icn1"],
+  "rewrites": [
+    { "source": "/api/meetings", "destination": "/api/index" },
+    { "source": "/api/meetings/:code", "destination": "/api/index?mp_code=:code" },
+    { "source": "/api/meetings/:code/:action", "destination": "/api/index?mp_code=:code&mp_action=:action" },
+    { "source": "/join/:code", "destination": "/index.html" }
+  ]
+}
