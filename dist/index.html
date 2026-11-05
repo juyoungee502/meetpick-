@@ -64,34 +64,35 @@
           <h1 id="availability-title">언제 만날까요?</h1>
           <p>가능한 날짜와 시간을 편하게 알려주세요.</p>
         </div>
-        <div class="nl-card">
-          <div class="nl-title"><span>✦</span><div><strong>AI에게 말로 알려주기</strong><small>입력 결과는 달력에서 확인할 수 있어요.</small></div></div>
-          <div class="nl-input"><input id="naturalInput" type="text" placeholder="예: 이번 달 평일 저녁 가능" /><button id="parseButton" type="button">입력</button></div>
-          <div class="suggestions"><button type="button">평일 저녁 가능</button><button type="button">15일 3시부터 2시간</button></div>
-        </div>
-        <div class="parse-result" id="parseResult" hidden aria-live="polite"></div>
-        <div class="schedule-mode" aria-label="날짜 선택 방식">
-          <button class="active" type="button" data-mode="wide"><strong>넓게 찾기</strong><small>15일 초과 · 시간대 선택</small></button>
-          <button type="button" data-mode="exact"><strong>정확히 잡기</strong><small>15일 이하 · 시간 선택</small></button>
+        <div class="range-heading">
+          <span>1</span><div><strong>후보 기간을 먼저 골라주세요</strong><small>시작일과 종료일을 차례로 누르세요.</small></div>
         </div>
         <section class="calendar-card" aria-labelledby="monthLabel">
           <header><button id="prevMonth" type="button" aria-label="이전 달">‹</button><h2 id="monthLabel">2026년 11월</h2><button id="nextMonth" type="button" aria-label="다음 달">›</button></header>
           <div class="week-row" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
           <div class="calendar-grid" id="calendar" role="grid"></div>
+          <div class="range-summary" id="rangeSummary"><span>후보 기간</span><strong>11월 9일 – 13일 · 5일</strong><button id="resetRange" type="button">다시 선택</button></div>
         </section>
-        <section class="time-card" id="wideTimePanel">
-          <div class="section-title"><div><strong>가능한 시간대</strong><small id="selectedCount">5개 날짜 선택됨</small></div><span>복수 선택</span></div>
+        <section class="time-card range-detail" id="rangeDetail">
+          <div class="range-heading inside"><span>2</span><div><strong>기간 안에서 가능한 시간을 골라주세요</strong><small>날짜별로 다르게 선택할 수 있어요.</small></div></div>
+          <div class="date-strip" id="dateStrip" aria-label="후보 기간의 날짜"></div>
+          <div class="section-title"><div><strong id="activeDateTitle">11월 9일 월요일</strong><small>가능한 시간대를 모두 선택하세요.</small></div><span id="dayStatus">미입력</span></div>
           <div class="period-row">
             <button type="button" data-period="morning"><i>☀</i><span>오전<small>06–12시</small></span><b></b></button>
             <button type="button" data-period="afternoon"><i>◐</i><span>오후<small>12–18시</small></span><b></b></button>
-            <button class="selected" type="button" data-period="evening"><i>☾</i><span>저녁<small>18–24시</small></span><b>✓</b></button>
+            <button type="button" data-period="evening"><i>☾</i><span>저녁<small>18–24시</small></span><b></b></button>
           </div>
+          <button class="precise-toggle" id="preciseToggle" type="button">＋ 정확한 시간 직접 고르기</button>
+          <div class="time-grid" id="timeGrid" hidden></div>
+          <button class="apply-range" id="applyRange" type="button">이 시간을 9–13일 전체에 적용</button>
         </section>
-        <section class="time-card exact-time-panel" id="exactTimePanel" hidden>
-          <div class="section-title"><div><strong>가능한 시간을 탭하세요</strong><small>11월 15일 · 30분 단위</small></div><span>정확히</span></div>
-          <div class="time-grid" id="timeGrid"></div>
-        </section>
-        <button class="bottom-cta in-flow" id="availabilityNext" type="button">선택 완료</button>
+        <button class="ai-option" id="aiToggle" type="button"><span>✦</span><div><strong>AI로 빠르게 입력</strong><small>선택한 기간 안에서만 적용돼요.</small></div><b>›</b></button>
+        <div class="nl-card compact-ai" id="aiPanel" hidden>
+          <div class="nl-input"><input id="naturalInput" type="text" placeholder="예: 평일 저녁 가능" /><button id="parseButton" type="button">입력</button></div>
+          <div class="suggestions"><button type="button">평일 저녁 가능</button><button type="button">매일 오후 가능</button></div>
+        </div>
+        <div class="parse-result" id="parseResult" hidden aria-live="polite"></div>
+        <button class="bottom-cta in-flow" id="availabilityNext" type="button">이 기간으로 선택 완료</button>
       </section>
 
       <section class="screen flow-screen review-screen" data-screen="review" aria-labelledby="review-title">
