@@ -6,3 +6,4 @@ node_modules
 screenshots
 outputs
 .openai
+supabase/.host-push-private.sql

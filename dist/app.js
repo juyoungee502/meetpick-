@@ -12,6 +12,7 @@ const state = {
   hostToken: null,
   meetingUrl: null,
   isSharedGuest: false,
+  selectedFinalSlot: null,
 };
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -70,21 +71,59 @@ async function renderResultsScreen() {
     return;
   }
   try {
+    const { finalization } = await MeetPickApi.getFinal(state.meetingCode);
+    if (finalization) return showFinal(finalization);
     const results = await MeetPickApi.getResults(state.meetingCode, token);
     $("#resultResponseCount").textContent = `${results.totalResponses}명`;
     $("#resultParticipantLimit").textContent = `${results.meeting.participantLimit}명`;
+    const complete = results.totalResponses === results.meeting.participantLimit;
+    $("#resultStatus").textContent = complete ? "모두 응답했어요! 아래에서 함께 가능한 시간을 선택해 확정해주세요." : `${results.meeting.participantLimit - results.totalResponses}명의 응답을 기다리고 있어요.`;
     if (!results.bestSlots.length) {
       list.innerHTML = "<p>아직 입력된 가능 시간이 없어요.</p>";
       return;
     }
-    list.innerHTML = results.bestSlots.map((slot) => {
+    list.innerHTML = results.bestSlots.map((slot, index) => {
       const weekday = weekdayLabels[new Date(results.meeting.year, results.meeting.month, slot.day).getDay()];
-      return `<article class="best-slot"><b>${slot.day}</b><div><strong>${results.meeting.month + 1}월 ${slot.day}일 ${weekday}요일 · ${slot.startTime}–${slot.endTime}</strong><small>${slot.total}명 중 ${slot.count}명이 가능해요</small></div><span>${slot.count}/${slot.total}</span></article>`;
+      return `<article class="best-slot"><b>${slot.day}</b><div><strong>${results.meeting.month + 1}월 ${slot.day}일 ${weekday}요일 · ${slot.startTime}–${slot.endTime}</strong><small>${slot.total}명 중 ${slot.count}명이 가능해요</small>${complete && slot.count === slot.total ? `<button class="choose-slot" data-slot="${index}" type="button">이 시간 선택</button>` : ""}</div><span>${slot.count}/${slot.total}</span></article>`;
     }).join("");
+    if (complete && !results.bestSlots.some((slot) => slot.count === slot.total)) $("#resultStatus").textContent = "모두 응답했지만 함께 가능한 시간이 없어요. 친구들에게 시간 수정을 부탁해주세요.";
+    list.querySelectorAll("[data-slot]").forEach((button) => button.addEventListener("click", () => selectFinalSlot(results.bestSlots[Number(button.dataset.slot)])));
   } catch {
     list.innerHTML = "<p>결과를 불러오지 못했어요. 다시 시도해주세요.</p>";
   }
 }
+function showFinal(finalization) {
+  const weekday = weekdayLabels[new Date(state.year, state.month, finalization.day).getDay()];
+  $("#finalMeetingName").textContent = $("#meetingName").value;
+  $("#finalDate").textContent = `${state.month + 1}월 ${finalization.day}일 ${weekday}요일`;
+  $("#finalTime").textContent = `${finalization.startTime} – ${finalization.endTime}`;
+  showScreen("final");
+}
+function selectFinalSlot(slot) {
+  state.selectedFinalSlot = slot;
+  $("#finalPicker").hidden = false;
+  $("#finalPickerDate").textContent = `${state.month + 1}월 ${slot.day}일 · ${slot.startTime}–${slot.endTime} 중에서 골라주세요`;
+  const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const format = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const options = [];
+  for (let m = minutes(slot.startTime); m <= minutes(slot.endTime); m += 30) options.push(format(m));
+  $("#finalStart").innerHTML = options.slice(0, -1).map((time) => `<option>${time}</option>`).join("");
+  $("#finalEnd").innerHTML = options.slice(1).map((time) => `<option>${time}</option>`).join("");
+  $("#finalEnd").value = options[Math.min(2, options.length - 1)];
+  $("#finalPicker").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("#finalizeMeeting").addEventListener("click", async () => {
+  const slot = state.selectedFinalSlot;
+  const startTime = $("#finalStart").value, endTime = $("#finalEnd").value;
+  if (!slot || endTime <= startTime) return toast("종료 시간을 시작 시간보다 늦게 선택해주세요.");
+  if (!window.confirm(`${state.month + 1}월 ${slot.day}일 ${startTime}부터 ${endTime}까지로 확정할까요?`)) return;
+  const button = $("#finalizeMeeting"); button.disabled = true;
+  try {
+    const { finalization } = await MeetPickApi.finalize(state.meetingCode, state.hostToken || localStorage.getItem(`meetpick:host:${state.meetingCode}`), { day: slot.day, startTime, endTime });
+    showFinal(finalization);
+  } catch (error) { toast(error.message === "NOT_ALL_AVAILABLE" ? "응답이 변경됐어요. 결과를 다시 확인해주세요." : "확정하지 못했어요. 결과를 다시 확인해주세요."); }
+  finally { button.disabled = false; }
+});
 function selectHostDay(day) {
   if (state.rangeStart == null || state.rangeEnd != null) {
     state.rangeStart = day;
@@ -473,6 +512,23 @@ $("#previewParticipant").addEventListener("click", () => {
 });
 $("#viewResults").addEventListener("click", () => showScreen("results"));
 $("#refreshResults").addEventListener("click", renderResultsScreen);
+async function enablePushNotifications() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !globalThis.MEETPICK_VAPID_PUBLIC_KEY) return toast("이 브라우저에서는 알림을 사용할 수 없어요.");
+  try {
+    if (await Notification.requestPermission() !== 'granted') return toast("브라우저 설정에서 알림을 허용해주세요.");
+    const registration = await navigator.serviceWorker.register('/sw.js');
+    const encoded = globalThis.MEETPICK_VAPID_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+    const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+    await MeetPickApi.registerPush(state.meetingCode, state.hostToken || localStorage.getItem(`meetpick:host:${state.meetingCode}`), subscription.toJSON());
+    $("#pushStatus").textContent = "응답 완료 알림을 켰어요!";
+    $("#enablePush").textContent = "✓ 응답 완료 알림 켜짐";
+    $("#enablePushResults").textContent = "✓ 응답 완료 알림 켜짐";
+    toast("응답 완료 알림을 켰어요!");
+  } catch { toast("알림을 켜지 못했어요. 브라우저 설정을 확인하고 다시 시도해주세요."); }
+}
+$("#enablePush").addEventListener("click", enablePushNotifications);
+$("#enablePushResults").addEventListener("click", enablePushNotifications);
 $("#participantBack").addEventListener("click", () => showScreen(state.isSharedGuest ? "home" : state.availabilityContext === "host" ? "availability" : "complete"));
 $$('[data-participant-period]').forEach((button) => button.addEventListener('click', () => {
   const day = state.participantActiveDay;
@@ -535,10 +591,14 @@ $("#submitAvailability").addEventListener("click", async () => {
     localStorage.setItem(`meetpick:response:${state.meetingCode}`, JSON.stringify({ responseId: result.responseId, editToken: result.editToken }));
     button.textContent = `${completed}일의 가능 시간을 제출했어요 ✓`;
     button.disabled = false;
-    toast("주최자에게 가능 시간을 전달했어요.");
+    $("#waitingCount").textContent = `${result.responseCount} / ${$("#participantCount").value}명 응답`;
+    showScreen("waiting");
   } catch (error) {
     button.disabled = false;
     button.textContent = "가능 시간 다시 제출";
+    if (error.message === "MEETING_FINALIZED") {
+      try { const { finalization } = await MeetPickApi.getFinal(state.meetingCode); if (finalization) return showFinal(finalization); } catch { /* Show the standard retry message. */ }
+    }
     toast(error.message === "MEETING_FULL" ? "참여 인원이 모두 찼어요." : "일정을 보내지 못했어요. 다시 시도해주세요.");
   }
 });
@@ -548,6 +608,14 @@ async function copyMeetingLink() {
 }
 $("#copyLink").addEventListener("click", copyMeetingLink);
 $("#resultCopyLink").addEventListener("click", copyMeetingLink);
+$("#finalCopyLink").addEventListener("click", copyMeetingLink);
+$("#editGuest").addEventListener("click", () => showScreen("participant"));
+$("#checkFinal").addEventListener("click", async () => {
+  try {
+    const { finalization } = await MeetPickApi.getFinal(state.meetingCode);
+    if (finalization) showFinal(finalization); else toast("아직 확정 전이에요. 조금 뒤 다시 확인해주세요.");
+  } catch { toast("결과를 확인하지 못했어요. 다시 시도해주세요."); }
+});
 $("#goHome").addEventListener("click", () => showScreen("home"));
 $("#resumeHost").hidden = !localStorage.getItem("meetpick:last-host");
 $("#resumeHost").addEventListener("click", async () => {
@@ -575,6 +643,13 @@ async function initializeSharedMeeting() {
   try {
     const { meeting } = await MeetPickApi.getMeeting(match[1].toUpperCase());
     applyMeetingToState(meeting);
+    const { finalization } = await MeetPickApi.getFinal(meeting.code);
+    if (finalization) {
+      state.meetingUrl = `${window.location.origin}/join/${meeting.code}`;
+      state.isSharedGuest = true;
+      showFinal(finalization);
+      return;
+    }
     state.availabilityContext = "guest";
     state.availabilityByContext.guest = {};
     state.exactStartByContext.guest = {};
@@ -590,7 +665,10 @@ async function initializeSharedMeeting() {
     }
     state.meetingUrl = window.location.href;
     state.isSharedGuest = true;
-    showScreen("participant");
+    if (saved?.responseId && saved?.editToken) {
+      $("#waitingCount").textContent = `${meeting.responseCount} / ${meeting.participantLimit}명 응답`;
+      showScreen("waiting");
+    } else showScreen("participant");
   } catch {
     toast("유효하지 않거나 만료된 모임 링크예요.");
     window.history.replaceState({}, "", "/");
@@ -598,3 +676,13 @@ async function initializeSharedMeeting() {
   }
 }
 initializeSharedMeeting();
+const notificationHost = new URLSearchParams(window.location.search).get('host');
+if (notificationHost && /^[A-Z0-9]+$/i.test(notificationHost) && localStorage.getItem(`meetpick:host:${notificationHost}`)) {
+  localStorage.setItem('meetpick:last-host', notificationHost);
+  $("#resumeHost").click();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !state.meetingCode) return;
+  if ($('[data-screen="results"]').classList.contains('active') && $("#finalPicker").hidden) renderResultsScreen();
+  if ($('[data-screen="waiting"]').classList.contains('active')) $("#checkFinal").click();
+});

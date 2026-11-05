@@ -75,7 +75,7 @@ function calculateResults(record) {
   const merged = [];
   for (const slot of slots) {
     const previous = merged[merged.length - 1];
-    if (previous && previous.day === slot.day && previous.period === slot.period && previous.count === slot.count && previous.endTime === slot.startTime) previous.endTime = slot.endTime;
+    if (previous && previous.day === slot.day && previous.count === slot.count && previous.endTime === slot.startTime) previous.endTime = slot.endTime;
     else merged.push({ ...slot });
   }
   return {
@@ -177,6 +177,7 @@ export class MeetingsStore {
     const record = this.records.get(String(code || "").toUpperCase());
     if (!record) throw new Error("MEETING_NOT_FOUND");
     if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
+    if (record.finalization) throw new Error("MEETING_FINALIZED");
     const availability = cleanAvailability(input.availability, record.rangeStart, record.rangeEnd);
     if (!Object.keys(availability).length) throw new Error("EMPTY_AVAILABILITY");
 
@@ -211,6 +212,33 @@ export class MeetingsStore {
     if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
     if (!hostToken || hostToken !== record.hostToken) throw new Error("INVALID_HOST_TOKEN");
     return calculateResults(record);
+  }
+
+  getFinal(code) {
+    const record = this.records.get(String(code || "").toUpperCase());
+    if (!record) throw new Error("MEETING_NOT_FOUND");
+    if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
+    return { finalization: record.finalization || null };
+  }
+
+  async finalize(code, hostToken, input) {
+    const record = this.records.get(String(code || "").toUpperCase());
+    if (!record) throw new Error("MEETING_NOT_FOUND");
+    if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
+    if (!hostToken || hostToken !== record.hostToken) throw new Error("INVALID_HOST_TOKEN");
+    if (record.finalization) throw new Error("MEETING_FINALIZED");
+    if (record.responses.length < record.participantLimit) throw new Error("RESPONSES_INCOMPLETE");
+    const { day, startTime, endTime } = input;
+    if (!Number.isInteger(day) || day < record.rangeStart || day > record.rangeEnd || !/^([01]\d|2[0-3]):(00|30)$/.test(startTime || "") || !/^(?:([01]\d|2[0-3]):(00|30)|24:00)$/.test(endTime || "") || startTime < "06:00" || endTime <= startTime) throw new Error("INVALID_FINAL_TIME");
+    const min = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    const format = (value) => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+    const slots = calculateResults(record).slots;
+    for (let minute = min(startTime); minute < min(endTime); minute += 30) {
+      if (!slots.some((slot) => slot.day === day && slot.startTime === format(minute) && slot.count === record.participantLimit)) throw new Error("NOT_ALL_AVAILABLE");
+    }
+    record.finalization = { day, startTime, endTime, finalizedAt: new Date().toISOString() };
+    await this.persist();
+    return { finalization: record.finalization };
   }
 }
 

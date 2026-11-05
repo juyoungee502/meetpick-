@@ -20,7 +20,7 @@ export class SupabaseMeetingsStore {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const known = /\b(?:INVALID_NAME|INVALID_PARTICIPANT_LIMIT|INVALID_MONTH|INVALID_RANGE|INVALID_AVAILABILITY|EMPTY_AVAILABILITY|MEETING_NOT_FOUND|MEETING_EXPIRED|MEETING_FULL|INVALID_HOST_TOKEN|INVALID_EDIT_TOKEN)\b/.exec(data.message || "");
+      const known = /\b(?:INVALID_NAME|INVALID_PARTICIPANT_LIMIT|INVALID_MONTH|INVALID_RANGE|INVALID_AVAILABILITY|INVALID_FINAL_TIME|EMPTY_AVAILABILITY|MEETING_NOT_FOUND|MEETING_EXPIRED|MEETING_FULL|MEETING_FINALIZED|RESPONSES_INCOMPLETE|NOT_ALL_AVAILABLE|INVALID_HOST_TOKEN|INVALID_EDIT_TOKEN)\b/.exec(data.message || "");
       throw new Error(known?.[0] || "SUPABASE_UNAVAILABLE");
     }
     return data;
@@ -30,6 +30,10 @@ export class SupabaseMeetingsStore {
   async getMeeting(code) { return (await this.rpc("meetpick_get_meeting", { p_code: code })).meeting; }
   getAvailability(code, responseId, editToken) { return this.rpc("meetpick_get_availability", { p_code: code, p_response_id: responseId, p_edit_token: editToken }); }
   submitAvailability(code, input) { return this.rpc("meetpick_submit_availability", { p_code: code, p_input: input }); }
+  getFinal(code) { return this.rpc("meetpick_get_final", { p_code: code }); }
+  registerPush(code, token, subscription) { return this.rpc("meetpick_register_push", { p_code: code, p_host_token: token, p_subscription: subscription }); }
+  getPushSubscriptions(code, secret) { return this.rpc("meetpick_get_push_subscriptions", { p_code: code, p_secret: secret }); }
+  finalize(code, token, input) { return this.rpc("meetpick_finalize", { p_code: code, p_host_token: token, p_day: input.day, p_start: input.startTime, p_end: input.endTime }); }
   async getResults(code, hostToken) {
     const record = await this.rpc("meetpick_get_results", { p_code: code, p_host_token: hostToken });
     return calculateResults(record);

@@ -1,3 +1,5 @@
+import { notifyHost } from './push.mjs';
+
 function json(response, status = 200) {
   return { status, body: JSON.stringify(response), contentType: "application/json; charset=utf-8" };
 }
@@ -10,6 +12,9 @@ function errorResponse(error) {
     INVALID_HOST_TOKEN: 403,
     INVALID_EDIT_TOKEN: 403,
     EMPTY_AVAILABILITY: 400,
+    MEETING_FINALIZED: 409,
+    RESPONSES_INCOMPLETE: 409,
+    NOT_ALL_AVAILABLE: 409,
   };
   const code = error.message || "INTERNAL_ERROR";
   return json({ error: code }, statusByCode[code] || (code.startsWith("INVALID_") ? 400 : 500));
@@ -42,7 +47,7 @@ export function createApiHandler(store) {
       if (method === "POST" && url.pathname === "/api/meetings") {
         result = json(await store.createMeeting(await readJson(request)), 201);
       } else {
-        const match = url.pathname.match(/^\/api\/meetings\/([A-Z0-9]+)(?:\/(availability|results))?$/i);
+        const match = url.pathname.match(/^\/api\/meetings\/([A-Z0-9]+)(?:\/(availability|results|final|push))?$/i);
         if (!match) result = json({ error: "NOT_FOUND" }, 404);
         else {
           const [, code, action] = match;
@@ -50,11 +55,25 @@ export function createApiHandler(store) {
             const meeting = await store.getMeeting(code);
             result = meeting ? json({ meeting }) : json({ error: "MEETING_NOT_FOUND" }, 404);
           } else if (method === "POST" && action === "availability") {
-            result = json(await store.submitAvailability(code, await readJson(request)), 201);
+            const input = await readJson(request);
+            const submitted = await store.submitAvailability(code, input);
+            if (!input.responseId) {
+              try {
+                const meeting = await store.getMeeting(code);
+                if (meeting && submitted.responseCount === meeting.participantLimit) await notifyHost(store, code);
+              } catch { /* Submitting availability must succeed even if notification delivery fails. */ }
+            }
+            result = json(submitted, 201);
           } else if (method === "GET" && action === "availability") {
             result = json(await store.getAvailability(code, request.headers["x-meetpick-response-id"], request.headers["x-meetpick-edit-token"]));
           } else if (method === "GET" && action === "results") {
             result = json(await store.getResults(code, request.headers["x-meetpick-host-token"]));
+          } else if (method === "GET" && action === "final") {
+            result = json(await store.getFinal(code));
+          } else if (method === "POST" && action === "final") {
+            result = json(await store.finalize(code, request.headers["x-meetpick-host-token"], await readJson(request)));
+          } else if (method === "POST" && action === "push" && store.registerPush) {
+            result = json(await store.registerPush(code, request.headers["x-meetpick-host-token"], await readJson(request)));
           } else result = json({ error: "METHOD_NOT_ALLOWED" }, 405);
         }
       }

@@ -127,6 +127,8 @@
         <div class="link-label"><span>↗</span><div><strong>참여 링크</strong><small>로그인 없이 바로 참여할 수 있어요</small></div></div>
         <div class="link-box"><span id="meetingLink">meetpick.app/join/MP-2411</span><button id="copyLink" type="button">복사</button></div>
         <button class="results-button" id="viewResults" type="button">현재 응답 결과 보기</button>
+        <button class="results-button" id="enablePush" type="button">친구들 응답 완료 알림 받기</button>
+        <small id="pushStatus" role="status">알림을 켜면 모두 응답했을 때 알려드려요.</small>
         <button class="preview-button" id="previewParticipant" type="button">참여자 화면 미리보기</button>
         <div class="complete-guide">
           <strong>이제 이렇게 진행돼요</strong>
@@ -152,12 +154,39 @@
           <div><small>참여 예정</small><strong id="resultParticipantLimit">6명</strong></div>
           <button id="refreshResults" type="button" aria-label="결과 새로고침">↻</button>
         </div>
+        <button class="results-button" id="enablePushResults" type="button">응답 완료 알림 켜기</button>
         <section class="best-slots-card">
           <div class="best-slots-head"><div><span>★</span><strong>가장 많이 겹치는 시간</strong></div><small>응답이 늘면 자동으로 바뀌어요</small></div>
           <div class="best-slots-list" id="bestSlotsList"><p>결과를 불러오는 중이에요.</p></div>
         </section>
-        <div class="result-tip"><span>✦</span><p><strong>아직 확정 전이에요</strong><br />모든 친구의 응답을 받은 뒤 최종 시간을 정해주세요.</p></div>
+        <div class="result-tip"><span>✦</span><p id="resultStatus"><strong>아직 확정 전이에요</strong><br />모든 친구의 응답을 받은 뒤 최종 시간을 정해주세요.</p></div>
+        <section id="finalPicker" class="best-slots-card" hidden>
+          <h2>우리 만나는 시간을 정해요</h2>
+          <p id="finalPickerDate"></p>
+          <div class="final-time-row"><label>시작 <select id="finalStart"></select></label><label>종료 <select id="finalEnd"></select></label></div>
+          <p>확정하면 참여 링크에서 모두가 볼 수 있어요.</p>
+          <button class="results-button" id="finalizeMeeting" type="button">이 시간으로 확정하기</button>
+        </section>
         <button class="bottom-cta" id="resultCopyLink" type="button">참여 링크 다시 복사</button>
+      </section>
+
+      <section class="screen flow-screen final-screen" data-screen="final" aria-labelledby="final-title">
+        <div class="final-celebration" aria-hidden="true">✦ 🎉 ✦</div>
+        <span class="step-badge">약속 확정</span>
+        <h1 id="final-title">드디어 만나요!</h1>
+        <p>모두가 가능한 시간으로 약속을 정했어요.</p>
+        <div class="final-card"><small id="finalMeetingName"></small><strong id="finalDate"></strong><b id="finalTime"></b><span>이 시간에 만나요!</span></div>
+        <p>이 참여 링크를 다시 열면 확정된 시간을 확인할 수 있어요. 친구들에게도 링크를 공유해주세요.</p>
+        <button class="bottom-cta in-flow" id="finalCopyLink" type="button">확정된 약속 링크 복사</button>
+      </section>
+
+      <section class="screen flow-screen waiting-screen" data-screen="waiting" aria-labelledby="waiting-title">
+        <div class="final-celebration" aria-hidden="true">✦ ✓ ✦</div>
+        <span class="step-badge">응답 완료</span><h1 id="waiting-title">가능한 시간을 전했어요!</h1>
+        <p>주최자가 시간을 확정하면 이 참여 링크에서 약속을 확인할 수 있어요.</p>
+        <div class="final-card"><strong id="waitingCount"></strong><span>친구들의 응답을 모으고 있어요</span></div>
+        <button class="results-button" id="checkFinal" type="button">확정된 시간 확인하기</button>
+        <button class="preview-button" id="editGuest" type="button">내 가능 시간 수정하기</button>
       </section>
 
       <section class="screen flow-screen participant-screen" data-screen="participant" aria-labelledby="participant-title">
@@ -206,6 +235,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="/availability-parser.js"></script>
     <script src="/meeting-api.js"></script>
+    <script src="/push-config.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

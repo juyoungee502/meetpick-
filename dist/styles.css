@@ -157,3 +157,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(88, 166, 129
 .result-tip { margin-top: 13px; padding: 13px 15px; display: flex; gap: 10px; align-items: center; border-radius: 13px; background: #fff8e8; text-align: left; }.result-tip > span { color: #d79323; }.result-tip p { margin: 0; color: var(--muted); font-size: 8px; line-height: 1.5; }.result-tip strong { color: #705a35; font-size: 9px; }.results-screen .bottom-cta { margin-top: auto; }
 @media (max-width: 370px) { .home-screen, .flow-screen { padding-left: 20px; padding-right: 20px; }.home-copy { margin-top: 45px; }.home-copy h1 { font-size: 27px; }.hero-art { margin-top: 25px; } }
 @media (min-width: 600px) { body { padding: 30px 0; }.app-shell { min-height: 820px; border-radius: 24px; }.screen { min-height: 820px; } }
+.final-screen, .waiting-screen { text-align: center; }
+.final-celebration { margin: 60px auto 32px; font-size: 56px; color: #75a888; }
+.final-screen h1, .waiting-screen h1 { margin: 22px 0 14px; }
+.final-screen > p, .waiting-screen > p { color: #758e81; line-height: 1.7; }
+.final-card { display: flex; flex-direction: column; gap: 14px; padding: 42px 24px; margin: 36px 0; border-radius: 28px; background: #fff; box-shadow: 0 10px 32px #294a3520; }
+.final-card small, .final-card span { color: #718e7b; }
+.final-card strong { font-size: 25px; }
+.final-card b { color: #568b6d; font-size: 32px; }
+.final-time-row { display: flex; gap: 12px; margin: 20px 0; }
+.final-time-row label { flex: 1; color: #587e67; }
+.final-time-row select { display: block; width: 100%; padding: 12px; border: 1px solid #cbdcd0; border-radius: 12px; background: white; font: inherit; }
+.choose-slot { display: block; margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 10px; background: #5d9171; color: white; font-weight: 700; cursor: pointer; }

@@ -10,6 +10,8 @@ const assets = new Map([
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/availability-parser.js", ["availability-parser.js", "text/javascript; charset=utf-8"]],
   ["/meeting-api.js", ["meeting-api.js", "text/javascript; charset=utf-8"]],
+  ["/push-config.js", ["push-config.js", "text/javascript; charset=utf-8"]],
+  ["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
   ["/meetpick-hero.png", ["meetpick-hero.png", "image/png"]],
 ]);
 
