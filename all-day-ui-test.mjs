@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.goto("http://127.0.0.1:4311", { waitUntil: "networkidle" });
+  await page.goto(process.env.MEETPICK_TEST_URL || "http://127.0.0.1:4311", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "모임 만들기" }).click();
   await page.getByRole("button", { name: "유주영친구들모임" }).click();
   await page.locator("#detailsNext").click();
