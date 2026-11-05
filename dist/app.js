@@ -132,6 +132,12 @@ function selectedPeriods(day) {
 function selectedExactStart(day) {
   return state.exactStartByContext[state.availabilityContext][day] ?? "";
 }
+function isAllDay(periods, startTime, endTime) {
+  const selected = new Set(periods);
+  return ["morning", "afternoon", "evening"].every((period) => selected.has(period))
+    && (!startTime || startTime <= "06:00")
+    && (!endTime || endTime === "24:00");
+}
 function renderParticipantCalendar() {
   const firstDay = new Date(state.year, state.month, 1).getDay();
   const lastDate = new Date(state.year, state.month + 1, 0).getDate();
@@ -147,6 +153,7 @@ function renderParticipantCalendar() {
   for (let day = 1; day <= lastDate; day += 1) {
     const inRange = day >= state.rangeStart && day <= state.rangeEnd;
     const periods = selectedPeriods(day);
+    const allDay = isAllDay(periods, selectedExactStart(day), state.exactEndByContext[state.availabilityContext][day]);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "day";
@@ -155,8 +162,8 @@ function renderParticipantCalendar() {
     if (periods.size) button.classList.add("has-input");
     if (new Date(state.year, state.month, day).getDay() === 0) button.classList.add("sunday");
     button.disabled = !inRange;
-    button.innerHTML = `<span class="day-number">${day}</span>${periods.size ? '<span class="day-check">✓</span>' : ""}<span class="availability-marks"><i class="m ${periods.has("morning") ? "on" : ""}"></i><i class="a ${periods.has("afternoon") ? "on" : ""}"></i><i class="e ${periods.has("evening") ? "on" : ""}"></i></span>`;
-    button.setAttribute("aria-label", `${state.month + 1}월 ${day}일${periods.size ? `, ${[...periods].map((period) => periodNames[period]).join(", ")} 가능` : ""}`);
+    button.innerHTML = `<span class="day-number">${day}</span>${periods.size ? '<span class="day-check">✓</span>' : ""}${allDay ? '<span class="all-day-mark">다 돼요!</span>' : `<span class="availability-marks"><i class="m ${periods.has("morning") ? "on" : ""}"></i><i class="a ${periods.has("afternoon") ? "on" : ""}"></i><i class="e ${periods.has("evening") ? "on" : ""}"></i></span>`}`;
+    button.setAttribute("aria-label", `${state.month + 1}월 ${day}일${allDay ? ", 하루 종일 가능 (오전 6시부터 자정까지)" : periods.size ? `, ${[...periods].map((period) => periodNames[period]).join(", ")} 가능` : ""}`);
     if (inRange) button.addEventListener("click", () => { state.participantActiveDay = day; renderParticipantScreen(); });
     grid.append(button);
   }
@@ -166,9 +173,11 @@ function renderParticipantPeriods() {
   const weekday = weekdayLabels[new Date(state.year, state.month, day).getDay()];
   const periods = selectedPeriods(day);
   $("#participantActiveTitle").textContent = `${state.month + 1}월 ${day}일 ${weekday}요일`;
-  $("#participantDayStatus").textContent = periods.size ? `${periods.size}개 선택` : "미입력";
   const exactStart = selectedExactStart(day);
   const exactEnd = state.exactEndByContext[state.availabilityContext][day] || "";
+  const allDay = isAllDay(periods, exactStart, exactEnd);
+  $("#participantDayStatus").textContent = allDay ? "다 돼요!" : periods.size ? `${periods.size}개 선택` : "미입력";
+  $("#participantDayStatus").classList.toggle("all-day-status", allDay);
   const exactNote = $("#exactAiNote");
   exactNote.hidden = !exactStart;
   exactNote.textContent = exactStart ? `✦ 선택한 시간: ${exactStart}${exactEnd ? `–${exactEnd}` : " 이후 (당일 24시까지). 종료 시간을 확인해 주세요."}` : "";
@@ -239,11 +248,15 @@ function showNaturalPreview(parsed) {
     const timeLabel = document.createElement("strong");
     const hint = document.createElement("small");
     hint.className = "natural-time-hint";
-    const detail = entry.startTime
+    const allDay = isAllDay(entry.periods, entry.startTime, entry.endTime);
+    const detail = allDay ? "하루 종일 다 돼요!" : entry.startTime
       ? `${formatSpokenTime(entry.startTime)}${entry.endTime ? ` – ${formatSpokenTime(entry.endTime)}` : "부터 자정까지"}`
       : entry.periods.map((period) => periodNames[period]).join("·");
     timeLabel.textContent = detail;
-    if (entry.startTime && !entry.endTime) {
+    if (allDay) {
+      hint.textContent = "오전 6시부터 자정까지";
+      timeLabel.classList.add("natural-all-day");
+    } else if (entry.startTime && !entry.endTime) {
       hint.textContent = "종료 시간을 확인해 주세요";
       hint.classList.add("needs-check");
     } else {
@@ -278,6 +291,7 @@ function showNaturalPreview(parsed) {
     const updateLabel = () => {
       entry.edited = true;
       if (start.value) timeLabel.textContent = `${formatSpokenTime(start.value)} – ${end.value ? formatSpokenTime(end.value) : "자정"}`;
+      timeLabel.classList.remove("natural-all-day");
       hint.textContent = end.value ? "직접 수정한 시간" : "자정까지로 선택";
       hint.classList.toggle("needs-check", !end.value);
     };
