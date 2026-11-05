@@ -1,0 +1,67 @@
+function json(response, status = 200) {
+  return { status, body: JSON.stringify(response), contentType: "application/json; charset=utf-8" };
+}
+
+function errorResponse(error) {
+  const statusByCode = {
+    MEETING_NOT_FOUND: 404,
+    MEETING_EXPIRED: 410,
+    MEETING_FULL: 409,
+    INVALID_HOST_TOKEN: 403,
+    INVALID_EDIT_TOKEN: 403,
+    EMPTY_AVAILABILITY: 400,
+  };
+  const code = error.message || "INTERNAL_ERROR";
+  return json({ error: code }, statusByCode[code] || (code.startsWith("INVALID_") ? 400 : 500));
+}
+
+export async function readJson(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 256 * 1024) throw new Error("PAYLOAD_TOO_LARGE");
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new Error("INVALID_JSON"); }
+}
+
+export function createApiHandler(store) {
+  return async function handleApi(request, response) {
+    const url = new URL(request.url, "http://localhost");
+    const method = request.method || "GET";
+    try {
+      let result;
+      if (method === "POST" && url.pathname === "/api/meetings") {
+        result = json(await store.createMeeting(await readJson(request)), 201);
+      } else {
+        const match = url.pathname.match(/^\/api\/meetings\/([A-Z0-9]+)(?:\/(availability|results))?$/i);
+        if (!match) result = json({ error: "NOT_FOUND" }, 404);
+        else {
+          const [, code, action] = match;
+          if (method === "GET" && !action) {
+            const meeting = await store.getMeeting(code);
+            result = meeting ? json({ meeting }) : json({ error: "MEETING_NOT_FOUND" }, 404);
+          } else if (method === "POST" && action === "availability") {
+            result = json(await store.submitAvailability(code, await readJson(request)), 201);
+          } else if (method === "GET" && action === "availability") {
+            result = json(await store.getAvailability(code, request.headers["x-meetpick-response-id"], request.headers["x-meetpick-edit-token"]));
+          } else if (method === "GET" && action === "results") {
+            result = json(await store.getResults(code, request.headers["x-meetpick-host-token"]));
+          } else result = json({ error: "METHOD_NOT_ALLOWED" }, 405);
+        }
+      }
+      response.writeHead(result.status, {
+        "content-type": result.contentType,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      response.end(result.body);
+    } catch (error) {
+      const result = errorResponse(error);
+      response.writeHead(result.status, { "content-type": result.contentType, "cache-control": "no-store" });
+      response.end(result.body);
+    }
+  };
+}

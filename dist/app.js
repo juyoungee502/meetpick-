@@ -1,20 +1,29 @@
-const initialAvailability = Object.fromEntries([9, 10, 11, 12, 13].map((day) => [day, new Set(["evening"])]));
 const state = {
   year: 2026,
   month: 10,
-  rangeStart: 9,
-  rangeEnd: 13,
-  activeDay: 9,
-  availability: initialAvailability,
-  exactTimes: {},
+  rangeStart: 2,
+  rangeEnd: 25,
+  participantActiveDay: 2,
+  availabilityContext: "host",
+  availabilityByContext: { host: {}, guest: {} },
+  exactStartByContext: { host: {}, guest: {} },
+  exactEndByContext: { host: {}, guest: {} },
+  meetingCode: null,
+  hostToken: null,
+  meetingUrl: null,
+  isSharedGuest: false,
 };
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const weekdayLabels = ["일", "월", "화", "수", "목", "금", "토"];
+const periodNames = { morning: "오전", afternoon: "오후", evening: "저녁" };
 let toastTimer;
+let pendingNaturalInput = null;
 
 function showScreen(name) {
   $$(".screen").forEach((screen) => screen.classList.toggle("active", screen.dataset.screen === name));
+  if (name === "participant") renderParticipantScreen();
+  if (name === "results") renderResultsScreen();
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 function toast(message) {
@@ -34,35 +43,61 @@ function rangeDays() {
   if (state.rangeStart == null || state.rangeEnd == null) return [];
   return Array.from({ length: state.rangeEnd - state.rangeStart + 1 }, (_, index) => state.rangeStart + index);
 }
-function ensureRangeData() {
-  for (const day of rangeDays()) {
-    state.availability[day] ??= new Set();
-    state.exactTimes[day] ??= new Set();
+function serializeAvailability(context = state.availabilityContext) {
+  const availability = state.availabilityByContext[context];
+  const exactStarts = state.exactStartByContext[context];
+  const exactEnds = state.exactEndByContext[context];
+  return Object.fromEntries(Object.entries(availability)
+    .filter(([, periods]) => periods.size)
+    .map(([day, periods]) => [day, { periods: [...periods], startTime: exactStarts[day] || null, endTime: exactEnds[day] || null }]));
+}
+function applyMeetingToState(meeting) {
+  state.meetingCode = meeting.code;
+  state.year = meeting.year;
+  state.month = meeting.month;
+  state.rangeStart = meeting.rangeStart;
+  state.rangeEnd = meeting.rangeEnd;
+  state.participantActiveDay = meeting.rangeStart;
+  $("#meetingName").value = meeting.name;
+  $("#participantCount").value = meeting.participantLimit;
+}
+async function renderResultsScreen() {
+  const list = $("#bestSlotsList");
+  list.innerHTML = "<p>결과를 불러오는 중이에요.</p>";
+  const token = state.hostToken || localStorage.getItem(`meetpick:host:${state.meetingCode}`);
+  if (!state.meetingCode || !token) {
+    list.innerHTML = "<p>이 기기에서 만든 모임만 결과를 볼 수 있어요.</p>";
+    return;
+  }
+  try {
+    const results = await MeetPickApi.getResults(state.meetingCode, token);
+    $("#resultResponseCount").textContent = `${results.totalResponses}명`;
+    $("#resultParticipantLimit").textContent = `${results.meeting.participantLimit}명`;
+    if (!results.bestSlots.length) {
+      list.innerHTML = "<p>아직 입력된 가능 시간이 없어요.</p>";
+      return;
+    }
+    list.innerHTML = results.bestSlots.map((slot) => {
+      const weekday = weekdayLabels[new Date(results.meeting.year, results.meeting.month, slot.day).getDay()];
+      return `<article class="best-slot"><b>${slot.day}</b><div><strong>${results.meeting.month + 1}월 ${slot.day}일 ${weekday}요일 · ${slot.startTime}–${slot.endTime}</strong><small>${slot.total}명 중 ${slot.count}명이 가능해요</small></div><span>${slot.count}/${slot.total}</span></article>`;
+    }).join("");
+  } catch {
+    list.innerHTML = "<p>결과를 불러오지 못했어요. 다시 시도해주세요.</p>";
   }
 }
-function hasAvailability(day) {
-  return Boolean(state.availability[day]?.size || state.exactTimes[day]?.size);
-}
-function selectCalendarDay(day) {
+function selectHostDay(day) {
   if (state.rangeStart == null || state.rangeEnd != null) {
     state.rangeStart = day;
     state.rangeEnd = null;
-    state.activeDay = day;
-    state.availability = {};
-    state.exactTimes = {};
+  } else if (day < state.rangeStart) {
+    state.rangeEnd = state.rangeStart;
+    state.rangeStart = day;
   } else {
-    if (day < state.rangeStart) {
-      state.rangeEnd = state.rangeStart;
-      state.rangeStart = day;
-    } else {
-      state.rangeEnd = day;
-    }
-    state.activeDay = state.rangeStart;
-    ensureRangeData();
+    state.rangeEnd = day;
   }
-  renderAvailability();
+  renderHostCalendar();
 }
-function renderCalendar() {
+function renderHostCalendar() {
   const firstDay = new Date(state.year, state.month, 1).getDay();
   const lastDate = new Date(state.year, state.month + 1, 0).getDate();
   $("#monthLabel").textContent = `${state.year}년 ${state.month + 1}월`;
@@ -82,157 +117,470 @@ function renderCalendar() {
     if (day === state.rangeStart) button.classList.add("range-start");
     if (day === state.rangeEnd) button.classList.add("range-end");
     button.textContent = day;
-    button.setAttribute("aria-label", `${state.month + 1}월 ${day}일`);
-    button.addEventListener("click", () => selectCalendarDay(day));
+    button.addEventListener("click", () => selectHostDay(day));
+    grid.append(button);
+  }
+  const summary = $("#rangeSummary strong");
+  if (state.rangeStart == null) summary.textContent = "시작일을 선택해주세요";
+  else if (state.rangeEnd == null) summary.textContent = `${state.month + 1}월 ${state.rangeStart}일 이후 종료일 선택`;
+  else summary.textContent = `${state.month + 1}월 ${state.rangeStart}일 – ${state.rangeEnd}일 · ${rangeDays().length}일`;
+  $("#availabilityNext").disabled = state.rangeStart == null || state.rangeEnd == null;
+}
+function selectedPeriods(day) {
+  return state.availabilityByContext[state.availabilityContext][day] ?? new Set();
+}
+function selectedExactStart(day) {
+  return state.exactStartByContext[state.availabilityContext][day] ?? "";
+}
+function renderParticipantCalendar() {
+  const firstDay = new Date(state.year, state.month, 1).getDay();
+  const lastDate = new Date(state.year, state.month + 1, 0).getDate();
+  $("#participantMonthLabel").textContent = `${state.year}년 ${state.month + 1}월`;
+  $("#participantRangeLabel").textContent = `${state.month + 1}월 ${state.rangeStart}–${state.rangeEnd}일`;
+  const grid = $("#participantCalendar");
+  grid.innerHTML = "";
+  for (let index = 0; index < firstDay; index += 1) {
+    const blank = document.createElement("span");
+    blank.className = "day blank";
+    grid.append(blank);
+  }
+  for (let day = 1; day <= lastDate; day += 1) {
+    const inRange = day >= state.rangeStart && day <= state.rangeEnd;
+    const periods = selectedPeriods(day);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day";
+    if (!inRange) button.classList.add("outside-range"); else button.classList.add("candidate-day");
+    if (day === state.participantActiveDay) button.classList.add("active");
+    if (periods.size) button.classList.add("has-input");
+    if (new Date(state.year, state.month, day).getDay() === 0) button.classList.add("sunday");
+    button.disabled = !inRange;
+    button.innerHTML = `<span class="day-number">${day}</span>${periods.size ? '<span class="day-check">✓</span>' : ""}<span class="availability-marks"><i class="m ${periods.has("morning") ? "on" : ""}"></i><i class="a ${periods.has("afternoon") ? "on" : ""}"></i><i class="e ${periods.has("evening") ? "on" : ""}"></i></span>`;
+    button.setAttribute("aria-label", `${state.month + 1}월 ${day}일${periods.size ? `, ${[...periods].map((period) => periodNames[period]).join(", ")} 가능` : ""}`);
+    if (inRange) button.addEventListener("click", () => { state.participantActiveDay = day; renderParticipantScreen(); });
     grid.append(button);
   }
 }
-function renderRangeSummary() {
-  const summary = $("#rangeSummary");
-  const strong = summary.querySelector("strong");
-  if (state.rangeStart == null) {
-    strong.textContent = "시작일을 선택해주세요";
-  } else if (state.rangeEnd == null) {
-    strong.textContent = `${state.month + 1}월 ${state.rangeStart}일 이후 종료일 선택`;
-  } else {
-    strong.textContent = `${state.month + 1}월 ${state.rangeStart}일 – ${state.rangeEnd}일 · ${rangeDays().length}일`;
-  }
-}
-function renderDateStrip() {
-  const strip = $("#dateStrip");
-  strip.innerHTML = "";
-  for (const day of rangeDays()) {
-    const weekday = weekdayLabels[new Date(state.year, state.month, day).getDay()];
-    const button = document.createElement("button");
-    button.type = "button";
-    button.classList.toggle("active", day === state.activeDay);
-    button.classList.toggle("completed", hasAvailability(day));
-    button.innerHTML = `<strong>${day}</strong><small>${weekday}요일</small>`;
-    button.setAttribute("aria-label", `${state.month + 1}월 ${day}일 ${weekday}요일${hasAvailability(day) ? ", 입력 완료" : ""}`);
-    button.addEventListener("click", () => { state.activeDay = day; renderRangeDetails(); });
-    strip.append(button);
-  }
-}
-function renderPeriods() {
-  const selected = state.availability[state.activeDay] ?? new Set();
-  $$("[data-period]").forEach((button) => {
-    const isSelected = selected.has(button.dataset.period);
+function renderParticipantPeriods() {
+  const day = state.participantActiveDay;
+  const weekday = weekdayLabels[new Date(state.year, state.month, day).getDay()];
+  const periods = selectedPeriods(day);
+  $("#participantActiveTitle").textContent = `${state.month + 1}월 ${day}일 ${weekday}요일`;
+  $("#participantDayStatus").textContent = periods.size ? `${periods.size}개 선택` : "미입력";
+  const exactStart = selectedExactStart(day);
+  const exactEnd = state.exactEndByContext[state.availabilityContext][day] || "";
+  const exactNote = $("#exactAiNote");
+  exactNote.hidden = !exactStart;
+  exactNote.textContent = exactStart ? `✦ 선택한 시간: ${exactStart}${exactEnd ? `–${exactEnd}` : " 이후 (당일 24시까지). 종료 시간을 확인해 주세요."}` : "";
+  $("#exactStart").value = exactStart;
+  $("#exactEnd").value = exactEnd === "24:00" ? "" : exactEnd;
+  $$("[data-participant-period]").forEach((button) => {
+    const isSelected = periods.has(button.dataset.participantPeriod);
     button.classList.toggle("selected", isSelected);
     button.querySelector("b").textContent = isSelected ? "✓" : "";
   });
 }
-function renderTimes() {
-  const grid = $("#timeGrid");
-  const selected = state.exactTimes[state.activeDay] ?? new Set();
-  grid.innerHTML = "";
-  for (let minutes = 12 * 60; minutes <= 20 * 60 + 30; minutes += 30) {
-    const value = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = value;
-    button.classList.toggle("selected", selected.has(value));
-    button.addEventListener("click", () => {
-      state.exactTimes[state.activeDay] ??= new Set();
-      if (state.exactTimes[state.activeDay].has(value)) state.exactTimes[state.activeDay].delete(value); else state.exactTimes[state.activeDay].add(value);
-      renderRangeDetails();
-    });
-    grid.append(button);
-  }
+function renderParticipantScreen() {
+  if (state.participantActiveDay < state.rangeStart || state.participantActiveDay > state.rangeEnd) state.participantActiveDay = state.rangeStart;
+  $("#participantMeetingName").textContent = $("#meetingName").value.trim() || "유주영친구들모임";
+  $("#participantMeetingName").nextElementSibling.textContent = `주최자가 정한 기간 · ${state.month + 1}월 ${state.rangeStart}–${state.rangeEnd}일`;
+  const isHost = state.availabilityContext === "host";
+  $("#participantRole").textContent = isHost ? "주최자" : "참여자";
+  $("#participant-title").textContent = isHost ? "나는 언제 가능한가요?" : "언제 시간 괜찮아요?";
+  $("#participantDescription").textContent = isHost
+    ? "모임을 만들기 전에 내 세부 날짜와 시간을 먼저 골라주세요."
+    : "한 문장으로 입력하거나, 날짜를 눌러 직접 골라주세요.";
+  $("#submitAvailability").textContent = isHost ? "내 가능 시간 입력 완료" : "가능 시간 제출";
+  renderParticipantCalendar();
+  renderParticipantPeriods();
 }
-function renderRangeDetails() {
-  const complete = state.rangeStart != null && state.rangeEnd != null;
-  $("#rangeDetail").hidden = !complete;
-  $("#availabilityNext").disabled = !complete || !rangeDays().some(hasAvailability);
-  if (!complete) return;
-  ensureRangeData();
-  if (!rangeDays().includes(state.activeDay)) state.activeDay = state.rangeStart;
-  const weekday = weekdayLabels[new Date(state.year, state.month, state.activeDay).getDay()];
-  $("#activeDateTitle").textContent = `${state.month + 1}월 ${state.activeDay}일 ${weekday}요일`;
-  $("#dayStatus").textContent = hasAvailability(state.activeDay) ? "입력 완료" : "미입력";
-  $("#applyRange").textContent = `이 시간을 ${state.rangeStart}–${state.rangeEnd}일 전체에 적용`;
-  renderDateStrip();
-  renderPeriods();
-  renderTimes();
+function formatSpokenTime(value) {
+  if (value === "24:00") return "자정";
+  const [hour, minute] = value.split(":").map(Number);
+  const meridiem = hour < 12 ? "오전" : "오후";
+  const displayHour = hour % 12 || 12;
+  return `${meridiem} ${displayHour}시${minute ? ` ${minute}분` : ""}`;
 }
-function renderAvailability() {
-  renderCalendar();
-  renderRangeSummary();
-  renderRangeDetails();
-}
-function applyNaturalInput() {
-  if (!rangeDays().length) return toast("후보 기간을 먼저 선택해주세요.");
-  const input = $("#naturalInput").value.trim();
-  if (!input) return toast("가능한 시간을 적어주세요.");
-  const period = /오전/.test(input) ? "morning" : /오후/.test(input) ? "afternoon" : "evening";
-  const targetDays = rangeDays().filter((day) => {
-    const weekday = new Date(state.year, state.month, day).getDay();
-    return /평일/.test(input) ? ![0, 6].includes(weekday) : /주말/.test(input) ? [0, 6].includes(weekday) : true;
-  });
-  for (const day of targetDays) state.availability[day] = new Set([period]);
-  const result = $("#parseResult");
+
+function showNaturalPreview(parsed) {
+  const result = $("#participantParseResult");
+  pendingNaturalInput = {
+    context: state.availabilityContext,
+    entries: parsed.schedules.flatMap((schedule) => schedule.days.map((day) => ({ ...schedule, day, periods: [...schedule.periods] }))),
+    ignoredDays: parsed.ignoredDays || [],
+  };
   result.hidden = false;
-  result.textContent = `선택한 ${state.rangeStart}–${state.rangeEnd}일 안에서 ${targetDays.length}개 날짜에 반영했어요.`;
-  renderRangeDetails();
+  result.className = "parse-result natural-preview";
+  result.replaceChildren();
+  const kicker = document.createElement("span");
+  kicker.className = "natural-preview-kicker";
+  kicker.textContent = `✦ 입력 결과 · ${pendingNaturalInput.entries.length}개 날짜`;
+  result.append(kicker);
+  const heading = document.createElement("strong");
+  heading.textContent = "일정을 확인해 주세요";
+  result.append(heading);
+  const description = document.createElement("p");
+  description.textContent = "입력한 내용을 날짜별로 정리했어요. 다른 부분은 바로 수정해 주세요.";
+  result.append(description);
+  const list = document.createElement("div");
+  list.className = "natural-preview-list";
+  pendingNaturalInput.entries.forEach((entry) => {
+    const row = document.createElement("div");
+    row.className = "natural-preview-row";
+    const date = document.createElement("span");
+    date.className = "natural-date";
+    const weekday = weekdayLabels[new Date(state.year, state.month, entry.day).getDay()];
+    date.innerHTML = `<small>${state.month + 1}월</small><b>${entry.day}</b><small>${weekday}요일</small>`;
+    const label = document.createElement("div");
+    label.className = "natural-time";
+    const dateForSearch = document.createElement("span");
+    dateForSearch.className = "natural-date-label";
+    dateForSearch.textContent = `${state.month + 1}월 ${entry.day}일`;
+    const timeLabel = document.createElement("strong");
+    const hint = document.createElement("small");
+    hint.className = "natural-time-hint";
+    const detail = entry.startTime
+      ? `${formatSpokenTime(entry.startTime)}${entry.endTime ? ` – ${formatSpokenTime(entry.endTime)}` : "부터 자정까지"}`
+      : entry.periods.map((period) => periodNames[period]).join("·");
+    timeLabel.textContent = detail;
+    if (entry.startTime && !entry.endTime) {
+      hint.textContent = "종료 시간을 확인해 주세요";
+      hint.classList.add("needs-check");
+    } else {
+      hint.textContent = entry.startTime ? "정확한 시간" : "선택한 시간대";
+    }
+    label.append(dateForSearch, timeLabel, hint);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "natural-edit";
+    edit.textContent = "시간 수정";
+    edit.setAttribute("aria-label", `${state.month + 1}월 ${entry.day}일 시간 수정`);
+    edit.setAttribute("aria-expanded", "false");
+    const fields = document.createElement("div");
+    fields.className = "natural-edit-fields";
+    fields.hidden = true;
+    const startLabel = document.createElement("label");
+    startLabel.textContent = "시작";
+    const start = document.createElement("input");
+    start.type = "time";
+    start.step = "1800";
+    start.value = entry.startTime || ({ morning: "06:00", afternoon: "12:00", evening: "18:00" }[entry.periods[0]] || "");
+    startLabel.append(start);
+    const endLabel = document.createElement("label");
+    endLabel.textContent = "종료 (빈칸은 자정)";
+    const end = document.createElement("input");
+    end.type = "time";
+    end.step = "1800";
+    end.value = entry.endTime && entry.endTime !== "24:00" ? entry.endTime
+      : !entry.startTime && entry.periods.length === 1 ? ({ morning: "12:00", afternoon: "18:00", evening: "" }[entry.periods[0]]) : "";
+    endLabel.append(end);
+    fields.append(startLabel, endLabel);
+    const updateLabel = () => {
+      entry.edited = true;
+      if (start.value) timeLabel.textContent = `${formatSpokenTime(start.value)} – ${end.value ? formatSpokenTime(end.value) : "자정"}`;
+      hint.textContent = end.value ? "직접 수정한 시간" : "자정까지로 선택";
+      hint.classList.toggle("needs-check", !end.value);
+    };
+    start.addEventListener("input", updateLabel);
+    end.addEventListener("input", updateLabel);
+    edit.addEventListener("click", () => {
+      fields.hidden = !fields.hidden;
+      edit.textContent = fields.hidden ? "시간 수정" : "수정 접기";
+      edit.setAttribute("aria-expanded", String(!fields.hidden));
+    });
+    entry.startInput = start;
+    entry.endInput = end;
+    row.append(date, label, edit, fields);
+    list.append(row);
+  });
+  result.append(list);
+  if (pendingNaturalInput.ignoredDays.length) {
+    const warning = document.createElement("p");
+    warning.className = "natural-warning";
+    warning.textContent = `${pendingNaturalInput.ignoredDays.join(", ")}일은 후보 기간 밖이라 제외했어요.`;
+    result.append(warning);
+  }
+  const error = document.createElement("p");
+  error.className = "natural-warning";
+  error.hidden = true;
+  result.append(error);
+  const actions = document.createElement("div");
+  actions.className = "natural-preview-actions";
+  const confirm = document.createElement("button");
+  confirm.type = "button";
+  confirm.id = "confirmNaturalInput";
+  confirm.textContent = "맞아요, 달력에 표시";
+  const revise = document.createElement("button");
+  revise.type = "button";
+  revise.className = "natural-revise";
+  revise.textContent = "문장 다시 쓰기";
+  revise.addEventListener("click", () => {
+    pendingNaturalInput = null;
+    result.hidden = true;
+    $("#participantNaturalInput").focus();
+  });
+  confirm.addEventListener("click", () => {
+    if (!pendingNaturalInput || pendingNaturalInput.context !== state.availabilityContext) return;
+    const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const prepared = [];
+    for (const entry of pendingNaturalInput.entries) {
+      let { periods, startTime, endTime } = entry;
+      if (entry.edited) {
+        startTime = entry.startInput.value;
+        endTime = entry.endInput.value || "24:00";
+        if (!startTime || toMinutes(startTime) < 360 || toMinutes(endTime) <= toMinutes(startTime) || toMinutes(startTime) % 30 || toMinutes(endTime) % 30) {
+          error.hidden = false;
+          error.textContent = `${state.month + 1}월 ${entry.day}일: 오전 6시 이후의 시간을 30분 단위로 선택하고, 종료 시간이 시작 시간보다 늦은지 확인해 주세요.`;
+          entry.startInput.focus();
+          return;
+        }
+        periods = [["morning", 360, 720], ["afternoon", 720, 1080], ["evening", 1080, 1440]]
+          .filter(([, from, until]) => toMinutes(startTime) < until && toMinutes(endTime) > from)
+          .map(([period]) => period);
+      }
+      prepared.push({ day: entry.day, periods, startTime, endTime });
+    }
+    const availability = state.availabilityByContext[state.availabilityContext];
+    const starts = state.exactStartByContext[state.availabilityContext];
+    const ends = state.exactEndByContext[state.availabilityContext];
+    for (const entry of prepared) {
+      availability[entry.day] = new Set(entry.periods);
+      if (entry.startTime) starts[entry.day] = entry.startTime; else delete starts[entry.day];
+      if (entry.endTime) ends[entry.day] = entry.endTime; else delete ends[entry.day];
+    }
+    state.participantActiveDay = prepared[0].day;
+    pendingNaturalInput = null;
+    result.className = "parse-result";
+    result.textContent = `${prepared.length}개 날짜를 달력에 표시했어요. 날짜를 누르면 시간을 다시 수정할 수 있어요.`;
+    renderParticipantScreen();
+  });
+  actions.append(confirm, revise);
+  result.append(actions);
 }
-function scheduleSummary() {
-  const completed = rangeDays().filter(hasAvailability).length;
-  return `${state.month + 1}월 ${state.rangeStart}–${state.rangeEnd}일 중 ${completed}일 입력`;
+
+function applyParticipantNaturalInput(value, forcedMeridiem = null) {
+  if (!rangeDays().length) return;
+  const input = value.trim();
+  if (!input) return toast("가능한 시간을 한 문장으로 적어주세요.");
+  const result = $("#participantParseResult");
+  pendingNaturalInput = null;
+  const parsed = MeetPickParser.parseAvailability(input, {
+    year: state.year,
+    month: state.month,
+    rangeStart: state.rangeStart,
+    rangeEnd: state.rangeEnd,
+  }, { forcedMeridiem });
+
+  result.classList.remove("ambiguity", "unsupported");
+  if (parsed.status === "clarify") {
+    const hour = parsed.hour;
+    result.hidden = false;
+    result.classList.add("ambiguity");
+    result.innerHTML = `<strong>‘${hour}시’가 언제인지 확인해주세요.</strong><button type="button" data-confirm-time="morning">오전 ${hour}시</button><button type="button" data-confirm-time="afternoon">오후 ${hour}시</button><button type="button" data-confirm-time="night">밤 ${hour}시</button>`;
+    result.querySelectorAll("[data-confirm-time]").forEach((button) => button.addEventListener("click", () => applyParticipantNaturalInput(input, button.dataset.confirmTime)));
+    return;
+  }
+  if (parsed.status !== "applied") {
+    result.hidden = false;
+    result.classList.add("unsupported");
+    result.textContent = "이 문장은 아직 안전하게 해석하기 어려워요. 날짜와 ‘오전·오후’를 구체적으로 적거나 아래 달력에서 날짜와 시간을 직접 선택해 주세요.";
+    return;
+  }
+  const days = parsed.schedules.flatMap((schedule) => schedule.days);
+  if (new Set(days).size !== days.length) {
+    result.hidden = false;
+    result.classList.add("unsupported");
+    result.textContent = "같은 날짜에 여러 시간이 있어요. 해당 날짜를 달력에서 선택해 확인해 주세요.";
+    return;
+  }
+  showNaturalPreview(parsed);
 }
 
 $("#startButton").addEventListener("click", () => showScreen("details"));
 $$('[data-back]').forEach((button) => button.addEventListener('click', () => showScreen(button.dataset.back)));
 $("#meetingName").addEventListener("input", validateDetails);
 $("#participantCount").addEventListener("input", validateDetails);
-$("#detailsNext").addEventListener("click", () => showScreen("availability"));
-$$('[data-period]').forEach((button) => button.addEventListener('click', () => {
-  state.availability[state.activeDay] ??= new Set();
-  const selected = state.availability[state.activeDay];
-  const period = button.dataset.period;
-  if (selected.has(period)) selected.delete(period); else selected.add(period);
-  renderRangeDetails();
+$$('[data-meeting-name]').forEach((button) => button.addEventListener('click', () => {
+  $("#meetingName").value = button.dataset.meetingName;
+  validateDetails();
 }));
-$("#preciseToggle").addEventListener("click", () => {
-  const grid = $("#timeGrid");
-  grid.hidden = !grid.hidden;
-  $("#preciseToggle").textContent = grid.hidden ? "＋ 정확한 시간 직접 고르기" : "− 정확한 시간 접기";
-});
-$("#applyRange").addEventListener("click", () => {
-  const periods = new Set(state.availability[state.activeDay] ?? []);
-  const times = new Set(state.exactTimes[state.activeDay] ?? []);
-  for (const day of rangeDays()) {
-    state.availability[day] = new Set(periods);
-    state.exactTimes[day] = new Set(times);
-  }
-  renderRangeDetails();
-  toast("선택한 기간 전체에 같은 시간을 적용했어요.");
-});
-$("#resetRange").addEventListener("click", () => {
-  state.rangeStart = null;
-  state.rangeEnd = null;
-  state.availability = {};
-  state.exactTimes = {};
-  renderAvailability();
-});
-$("#aiToggle").addEventListener("click", () => {
-  const panel = $("#aiPanel");
-  panel.hidden = !panel.hidden;
-  $("#aiToggle").querySelector("b").textContent = panel.hidden ? "›" : "⌄";
-});
-$$('.suggestions button').forEach((button) => button.addEventListener('click', () => { $("#naturalInput").value = button.textContent; applyNaturalInput(); }));
-$("#parseButton").addEventListener("click", applyNaturalInput);
-$("#naturalInput").addEventListener("keydown", (event) => { if (event.key === "Enter") applyNaturalInput(); });
-$("#prevMonth").addEventListener("click", () => { state.month -= 1; if (state.month < 0) { state.month = 11; state.year -= 1; } state.rangeStart = null; state.rangeEnd = null; state.availability = {}; state.exactTimes = {}; renderAvailability(); });
-$("#nextMonth").addEventListener("click", () => { state.month += 1; if (state.month > 11) { state.month = 0; state.year += 1; } state.rangeStart = null; state.rangeEnd = null; state.availability = {}; state.exactTimes = {}; renderAvailability(); });
+function setParticipantCount(value) {
+  $("#participantCount").value = Math.min(30, Math.max(2, Number(value) || 2));
+  $$("[data-count]").forEach((button) => button.classList.toggle("active", Number(button.dataset.count) === Number($("#participantCount").value)));
+  validateDetails();
+}
+$("#decreaseCount").addEventListener("click", () => setParticipantCount(Number($("#participantCount").value) - 1));
+$("#increaseCount").addEventListener("click", () => setParticipantCount(Number($("#participantCount").value) + 1));
+$$('[data-count]').forEach((button) => button.addEventListener('click', () => setParticipantCount(button.dataset.count)));
+$("#detailsNext").addEventListener("click", () => showScreen("availability"));
+$("#resetRange").addEventListener("click", () => { state.rangeStart = null; state.rangeEnd = null; renderHostCalendar(); });
+$("#prevMonth").addEventListener("click", () => { state.month -= 1; if (state.month < 0) { state.month = 11; state.year -= 1; } state.rangeStart = null; state.rangeEnd = null; renderHostCalendar(); });
+$("#nextMonth").addEventListener("click", () => { state.month += 1; if (state.month > 11) { state.month = 0; state.year += 1; } state.rangeStart = null; state.rangeEnd = null; renderHostCalendar(); });
 $("#availabilityNext").addEventListener("click", () => {
-  $("#reviewName").textContent = $("#meetingName").value.trim();
-  $("#reviewCount").textContent = `${$("#participantCount").value}명`;
-  $("#reviewSchedule").textContent = scheduleSummary();
-  showScreen("review");
+  state.availabilityContext = "host";
+  state.participantActiveDay = state.rangeStart;
+  showScreen("participant");
 });
-$("#createMeeting").addEventListener("click", () => showScreen("complete"));
-$("#copyLink").addEventListener("click", async () => {
-  const link = `https://${$("#meetingLink").textContent}`;
+$("#createMeeting").addEventListener("click", async () => {
+  const button = $("#createMeeting");
+  button.disabled = true;
+  button.textContent = "참여 링크 만드는 중…";
+  try {
+    const { meeting, hostToken } = await MeetPickApi.createMeeting({
+      name: $("#meetingName").value.trim(),
+      participantLimit: Number($("#participantCount").value),
+      year: state.year,
+      month: state.month,
+      rangeStart: state.rangeStart,
+      rangeEnd: state.rangeEnd,
+      hostAvailability: serializeAvailability("host"),
+    });
+    state.meetingCode = meeting.code;
+    state.hostToken = hostToken;
+    state.meetingUrl = `${window.location.origin}/join/${meeting.code}`;
+    localStorage.setItem(`meetpick:host:${meeting.code}`, hostToken);
+    localStorage.setItem("meetpick:last-host", meeting.code);
+    $("#resumeHost").hidden = false;
+    $("#meetingLink").textContent = state.meetingUrl.replace(/^https?:\/\//, "");
+    $("#completeMeetingName").textContent = meeting.name;
+    $("#completeMeetingRange").textContent = `${meeting.month + 1}월 ${meeting.rangeStart}–${meeting.rangeEnd}일`;
+    showScreen("complete");
+  } catch (error) {
+    toast(error.message === "MEETING_FULL" ? "참여 인원을 다시 확인해주세요." : "모임 링크를 만들지 못했어요. 잠시 후 다시 시도해주세요.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "모임 페이지 생성";
+  }
+});
+$("#previewParticipant").addEventListener("click", () => {
+  state.availabilityContext = "guest";
+  state.participantActiveDay = state.rangeStart;
+  showScreen("participant");
+});
+$("#viewResults").addEventListener("click", () => showScreen("results"));
+$("#refreshResults").addEventListener("click", renderResultsScreen);
+$("#participantBack").addEventListener("click", () => showScreen(state.isSharedGuest ? "home" : state.availabilityContext === "host" ? "availability" : "complete"));
+$$('[data-participant-period]').forEach((button) => button.addEventListener('click', () => {
+  const day = state.participantActiveDay;
+  const availability = state.availabilityByContext[state.availabilityContext];
+  const exactStarts = state.exactStartByContext[state.availabilityContext];
+  const exactEnds = state.exactEndByContext[state.availabilityContext];
+  availability[day] ??= new Set();
+  const period = button.dataset.participantPeriod;
+  if (availability[day].has(period)) availability[day].delete(period); else availability[day].add(period);
+  delete exactStarts[day];
+  delete exactEnds[day];
+  renderParticipantScreen();
+}));
+$("#applyExactTime").addEventListener("click", () => {
+  const start = $("#exactStart").value;
+  const end = $("#exactEnd").value;
+  const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  if (!start || !end || toMinutes(start) < 360 || toMinutes(end) <= toMinutes(start) || toMinutes(start) % 30 || toMinutes(end) % 30) {
+    return toast("같은 날 오전 6시 이후의 시작·종료 시각을 30분 단위로 선택해주세요.");
+  }
+  const day = state.participantActiveDay;
+  const periods = new Set();
+  for (const [period, from, until] of [["morning", 360, 720], ["afternoon", 720, 1080], ["evening", 1080, 1440]]) {
+    if (toMinutes(start) < until && toMinutes(end) > from) periods.add(period);
+  }
+  state.availabilityByContext[state.availabilityContext][day] = periods;
+  state.exactStartByContext[state.availabilityContext][day] = start;
+  state.exactEndByContext[state.availabilityContext][day] = end;
+  renderParticipantScreen();
+});
+$("#participantParseButton").addEventListener("click", () => applyParticipantNaturalInput($("#participantNaturalInput").value));
+$("#participantNaturalInput").addEventListener("input", () => {
+  pendingNaturalInput = null;
+  $("#participantParseResult").hidden = true;
+});
+$("#participantNaturalInput").addEventListener("keydown", (event) => { if (event.key === "Enter") applyParticipantNaturalInput(event.currentTarget.value); });
+$$('.participant-suggestions button').forEach((button) => button.addEventListener('click', () => { $("#participantNaturalInput").value = button.textContent; applyParticipantNaturalInput(button.textContent); }));
+$("#submitAvailability").addEventListener("click", async () => {
+  const completed = rangeDays().filter((day) => selectedPeriods(day).size).length;
+  if (!completed) return toast("가능한 시간을 하나 이상 선택해주세요.");
+  if (state.availabilityContext === "host") {
+    $("#reviewName").textContent = $("#meetingName").value.trim();
+    $("#reviewCount").textContent = `${$("#participantCount").value}명`;
+    $("#reviewPeopleMore").textContent = `+${Math.max(0, Number($("#participantCount").value) - 3)}`;
+    $("#reviewRange").textContent = `${state.month + 1}월 ${state.rangeStart}–${state.rangeEnd}일`;
+    $("#reviewSchedule").textContent = `${completed}개 날짜 입력`;
+    showScreen("review");
+    return;
+  }
+  const button = $("#submitAvailability");
+  button.disabled = true;
+  button.textContent = "가능 시간 보내는 중…";
+  try {
+    const saved = JSON.parse(localStorage.getItem(`meetpick:response:${state.meetingCode}`) || "null");
+    const result = await MeetPickApi.submitAvailability(state.meetingCode, {
+      availability: serializeAvailability("guest"),
+      responseId: saved?.responseId,
+      editToken: saved?.editToken,
+    });
+    localStorage.setItem(`meetpick:response:${state.meetingCode}`, JSON.stringify({ responseId: result.responseId, editToken: result.editToken }));
+    button.textContent = `${completed}일의 가능 시간을 제출했어요 ✓`;
+    button.disabled = false;
+    toast("주최자에게 가능 시간을 전달했어요.");
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "가능 시간 다시 제출";
+    toast(error.message === "MEETING_FULL" ? "참여 인원이 모두 찼어요." : "일정을 보내지 못했어요. 다시 시도해주세요.");
+  }
+});
+async function copyMeetingLink() {
+  const link = state.meetingUrl || `https://${$("#meetingLink").textContent}`;
   try { await navigator.clipboard.writeText(link); toast("참여 링크를 복사했어요."); } catch { toast("링크를 길게 눌러 복사해주세요."); }
-});
+}
+$("#copyLink").addEventListener("click", copyMeetingLink);
+$("#resultCopyLink").addEventListener("click", copyMeetingLink);
 $("#goHome").addEventListener("click", () => showScreen("home"));
-renderAvailability();
+$("#resumeHost").hidden = !localStorage.getItem("meetpick:last-host");
+$("#resumeHost").addEventListener("click", async () => {
+  const code = localStorage.getItem("meetpick:last-host");
+  const token = localStorage.getItem(`meetpick:host:${code}`);
+  if (!code || !token) return toast("이 기기에 저장된 모임이 없어요.");
+  try {
+    const { meeting } = await MeetPickApi.getMeeting(code);
+    applyMeetingToState(meeting);
+    state.hostToken = token;
+    state.meetingUrl = `${window.location.origin}/join/${meeting.code}`;
+    state.isSharedGuest = false;
+    $("#meetingLink").textContent = state.meetingUrl.replace(/^https?:\/\//, "");
+    $("#completeMeetingName").textContent = meeting.name;
+    $("#completeMeetingRange").textContent = `${meeting.month + 1}월 ${meeting.rangeStart}–${meeting.rangeEnd}일`;
+    showScreen("results");
+  } catch {
+    toast("모임을 불러오지 못했어요. 만료되었는지 확인해주세요.");
+  }
+});
+renderHostCalendar();
+async function initializeSharedMeeting() {
+  const match = window.location.pathname.match(/^\/join\/([A-Z0-9]+)\/?$/i);
+  if (!match) return;
+  try {
+    const { meeting } = await MeetPickApi.getMeeting(match[1].toUpperCase());
+    applyMeetingToState(meeting);
+    state.availabilityContext = "guest";
+    state.availabilityByContext.guest = {};
+    state.exactStartByContext.guest = {};
+    state.exactEndByContext.guest = {};
+    const saved = JSON.parse(localStorage.getItem(`meetpick:response:${meeting.code}`) || "null");
+    if (saved?.responseId && saved?.editToken) {
+      const { availability } = await MeetPickApi.getAvailability(meeting.code, saved.responseId, saved.editToken);
+      for (const [day, value] of Object.entries(availability)) {
+        state.availabilityByContext.guest[day] = new Set(value.periods);
+        if (value.startTime) state.exactStartByContext.guest[day] = value.startTime;
+        if (value.endTime) state.exactEndByContext.guest[day] = value.endTime;
+      }
+    }
+    state.meetingUrl = window.location.href;
+    state.isSharedGuest = true;
+    showScreen("participant");
+  } catch {
+    toast("유효하지 않거나 만료된 모임 링크예요.");
+    window.history.replaceState({}, "", "/");
+    showScreen("home");
+  }
+}
+initializeSharedMeeting();

@@ -10,21 +10,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main class="app-shell" id="app">
       <section class="screen home-screen active" data-screen="home" aria-labelledby="home-title">
         <div class="brand" aria-label="MeetPick"><span>Meet</span><b>P</b><i>!</i><b>ck</b></div>
         <div class="home-copy">
-          <span class="ai-badge"><i>✣</i> AI POWERED</span>
-          <h1 id="home-title">모임 시간,<br />이제 AI가 대신 PICK</h1>
-          <p>날짜 조율은 AI에게 맡기고, 모임에만 집중하세요.</p>
+          <span class="ai-badge"><i>✣</i> 간편한 일정 조율</span>
+          <h1 id="home-title">모임의 즐거움,<br />MeetPick!</h1>
+          <p>약속 잡기는 쉽게, 만남은 즐겁게.</p>
         </div>
         <div class="hero-art" aria-label="친구들이 AI로 모임 시간을 정하는 3D 일러스트">
-          <img src="./meetpick-hero.png" alt="네 명의 친구와 중앙의 AI 빛나는 구슬" />
+          <img src="/meetpick-hero.png" alt="네 명의 친구와 중앙의 AI 빛나는 구슬" />
         </div>
         <button class="main-cta" id="startButton" type="button">모임 만들기</button>
+        <button class="preview-button" id="resumeHost" type="button" hidden>내가 만든 모임 다시 보기</button>
       </section>
 
       <section class="screen flow-screen" data-screen="details" aria-labelledby="details-title">
@@ -38,17 +39,21 @@
           <h1 id="details-title">어떤 모임인가요?</h1>
           <p>모임 이름과 참여 인원을 알려주세요.</p>
         </div>
-        <form id="detailsForm" class="detail-form">
-          <label class="input-card">
-            <span class="input-label"><i>⌕</i> 모임 이름</span>
-            <input id="meetingName" type="text" placeholder="예: 토이프로젝트 회의" maxlength="30" autocomplete="off" />
-            <small><b id="nameCount">0</b>/30</small>
-          </label>
-          <label class="input-card">
-            <span class="input-label"><i>♧</i> 참여 인원</span>
-            <input id="participantCount" type="number" placeholder="6명" min="2" max="30" inputmode="numeric" />
-            <small>2–30명</small>
-          </label>
+        <form id="detailsForm" class="detail-form setup-form">
+          <div class="setup-card meeting-setup-card">
+            <div class="setup-card-head"><span class="setup-icon">⌕</span><div><label for="meetingName">모임 이름</label><small>친구들이 바로 알아볼 수 있게 적어주세요.</small></div><b><span id="nameCount">0</span>/30</b></div>
+            <input id="meetingName" class="setup-text-input" type="text" placeholder="예: 유주영친구들모임" maxlength="30" autocomplete="off" />
+            <div class="setup-suggestions" aria-label="모임 이름 예시"><button type="button" data-meeting-name="유주영친구들모임">유주영친구들모임</button><button type="button" data-meeting-name="주말 나들이">주말 나들이</button><button type="button" data-meeting-name="프로젝트 회의">프로젝트 회의</button></div>
+          </div>
+          <div class="setup-card headcount-setup-card">
+            <div class="setup-card-head"><span class="setup-icon people">♧</span><div><label for="participantCount">몇 명이 함께하나요?</label><small>나를 포함한 전체 인원이에요.</small></div></div>
+            <div class="headcount-stepper">
+              <button id="decreaseCount" type="button" aria-label="참여 인원 줄이기">−</button>
+              <div><input id="participantCount" type="number" value="6" min="2" max="30" inputmode="numeric" /><span>명</span></div>
+              <button id="increaseCount" type="button" aria-label="참여 인원 늘리기">＋</button>
+            </div>
+            <div class="count-presets" aria-label="빠른 참여 인원 선택"><button type="button" data-count="4">4명</button><button class="active" type="button" data-count="6">6명</button><button type="button" data-count="8">8명</button><button type="button" data-count="10">10명+</button></div>
+          </div>
         </form>
         <button class="bottom-cta" id="detailsNext" type="button" disabled>다음</button>
       </section>
@@ -61,38 +66,19 @@
         </header>
         <div class="flow-copy compact">
           <span class="step-badge">✣ STEP 2</span>
-          <h1 id="availability-title">언제 만날까요?</h1>
-          <p>가능한 날짜와 시간을 편하게 알려주세요.</p>
+          <h1 id="availability-title">만남 기간을 정하세요</h1>
+          <p>주최자만 기간을 정할 수 있어요. 참여자는 이 안에서 가능한 날짜를 골라요.</p>
         </div>
-        <div class="range-heading">
-          <span>1</span><div><strong>후보 기간을 먼저 골라주세요</strong><small>시작일과 종료일을 차례로 누르세요.</small></div>
+        <div class="range-heading host-range-heading">
+          <span>1</span><div><strong>시작일과 종료일을 차례로 누르세요</strong><small>두 날짜 사이가 만남 후보 기간이 됩니다.</small></div>
         </div>
-        <section class="calendar-card" aria-labelledby="monthLabel">
+        <section class="calendar-card host-calendar-card" aria-labelledby="monthLabel">
           <header><button id="prevMonth" type="button" aria-label="이전 달">‹</button><h2 id="monthLabel">2026년 11월</h2><button id="nextMonth" type="button" aria-label="다음 달">›</button></header>
           <div class="week-row" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
           <div class="calendar-grid" id="calendar" role="grid"></div>
           <div class="range-summary" id="rangeSummary"><span>후보 기간</span><strong>11월 9일 – 13일 · 5일</strong><button id="resetRange" type="button">다시 선택</button></div>
         </section>
-        <section class="time-card range-detail" id="rangeDetail">
-          <div class="range-heading inside"><span>2</span><div><strong>기간 안에서 가능한 시간을 골라주세요</strong><small>날짜별로 다르게 선택할 수 있어요.</small></div></div>
-          <div class="date-strip" id="dateStrip" aria-label="후보 기간의 날짜"></div>
-          <div class="section-title"><div><strong id="activeDateTitle">11월 9일 월요일</strong><small>가능한 시간대를 모두 선택하세요.</small></div><span id="dayStatus">미입력</span></div>
-          <div class="period-row">
-            <button type="button" data-period="morning"><i>☀</i><span>오전<small>06–12시</small></span><b></b></button>
-            <button type="button" data-period="afternoon"><i>◐</i><span>오후<small>12–18시</small></span><b></b></button>
-            <button type="button" data-period="evening"><i>☾</i><span>저녁<small>18–24시</small></span><b></b></button>
-          </div>
-          <button class="precise-toggle" id="preciseToggle" type="button">＋ 정확한 시간 직접 고르기</button>
-          <div class="time-grid" id="timeGrid" hidden></div>
-          <button class="apply-range" id="applyRange" type="button">이 시간을 9–13일 전체에 적용</button>
-        </section>
-        <button class="ai-option" id="aiToggle" type="button"><span>✦</span><div><strong>AI로 빠르게 입력</strong><small>선택한 기간 안에서만 적용돼요.</small></div><b>›</b></button>
-        <div class="nl-card compact-ai" id="aiPanel" hidden>
-          <div class="nl-input"><input id="naturalInput" type="text" placeholder="예: 평일 저녁 가능" /><button id="parseButton" type="button">입력</button></div>
-          <div class="suggestions"><button type="button">평일 저녁 가능</button><button type="button">매일 오후 가능</button></div>
-        </div>
-        <div class="parse-result" id="parseResult" hidden aria-live="polite"></div>
-        <button class="bottom-cta in-flow" id="availabilityNext" type="button">이 기간으로 선택 완료</button>
+        <button class="bottom-cta in-flow" id="availabilityNext" type="button">다음 · 내 가능 날짜 고르기</button>
       </section>
 
       <section class="screen flow-screen review-screen" data-screen="review" aria-labelledby="review-title">
@@ -107,23 +93,119 @@
           <p>내용을 확인하고 참여 링크를 만들어주세요.</p>
         </div>
         <div class="review-card">
+          <div class="review-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <span class="review-icon">✓</span>
-          <small>모임 이름</small><h2 id="reviewName">토이프로젝트 회의</h2>
-          <dl><div><dt>참여 인원</dt><dd id="reviewCount">6명</dd></div><div><dt>내 가능 일정</dt><dd id="reviewSchedule">11월 9, 12, 15, 18, 20일 · 저녁</dd></div></dl>
+          <span class="review-ready">READY TO MEET</span>
+          <small>모임 이름</small><h2 id="reviewName">유주영친구들모임</h2>
+          <div class="review-people" aria-label="참여 예정 인원">
+            <span>유</span><span>친</span><span>구</span><span class="more" id="reviewPeopleMore">+3</span>
+          </div>
+          <dl>
+            <div><dt><span>♧</span> 참여 인원</dt><dd id="reviewCount">6명</dd></div>
+            <div><dt><span>□</span> 후보 기간</dt><dd id="reviewRange">11월 2–25일</dd></div>
+            <div><dt><span>✓</span> 내 가능 일정</dt><dd id="reviewSchedule">3개 날짜 입력</dd></div>
+          </dl>
         </div>
-        <div class="privacy-note"><span>⌁</span><p><strong>외부 서비스 연결 없이</strong><br />MeetP!ck 참여 링크만 생성됩니다.</p></div>
+        <div class="review-next"><span>✦</span><div><strong>이제 친구들 차례예요</strong><p>링크를 보내면 로그인 없이 가능한 시간을 고를 수 있어요.</p></div></div>
+        <div class="privacy-note"><span>⌁</span><p><strong>외부 서비스 연결 없이</strong><br />MeetPick 참여 링크만 생성됩니다.</p></div>
         <button class="bottom-cta" id="createMeeting" type="button">모임 페이지 생성</button>
       </section>
 
       <section class="screen flow-screen complete-screen" data-screen="complete" aria-labelledby="complete-title">
-        <div class="complete-mark">✓</div>
-        <h1 id="complete-title">모임이 만들어졌어요</h1>
-        <p>아래 링크를 복사해서 원하는 곳에 직접 공유하세요.</p>
+        <div class="complete-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="complete-visual">
+          <img src="/meetpick-hero.png" alt="친구들이 연결된 MeetPick 모임" />
+          <span class="complete-mark">✓</span>
+        </div>
+        <span class="complete-kicker">MEETPICK READY</span>
+        <h1 id="complete-title">모임이 만들어졌어요!</h1>
+        <p>친구들에게 링크를 보내고<br />가능한 시간을 함께 모아보세요.</p>
+        <div class="complete-meeting-card">
+          <div><small>우리 모임</small><strong id="completeMeetingName">유주영친구들모임</strong></div>
+          <span id="completeMeetingRange">11월 2–25일</span>
+        </div>
+        <div class="link-label"><span>↗</span><div><strong>참여 링크</strong><small>로그인 없이 바로 참여할 수 있어요</small></div></div>
         <div class="link-box"><span id="meetingLink">meetpick.app/join/MP-2411</span><button id="copyLink" type="button">복사</button></div>
+        <button class="results-button" id="viewResults" type="button">현재 응답 결과 보기</button>
+        <button class="preview-button" id="previewParticipant" type="button">참여자 화면 미리보기</button>
+        <div class="complete-guide">
+          <strong>이제 이렇게 진행돼요</strong>
+          <div><span><b>1</b>링크 복사</span><i>›</i><span><b>2</b>친구에게 공유</span><i>›</i><span><b>3</b>결과 확인</span></div>
+          <p>친구들의 일정이 모이면 가장 좋은 시간을 한눈에 볼 수 있어요.</p>
+        </div>
         <button class="bottom-cta" id="goHome" type="button">홈으로</button>
+      </section>
+
+      <section class="screen flow-screen results-screen" data-screen="results" aria-labelledby="results-title">
+        <header class="flow-header">
+          <button class="icon-button back" type="button" data-back="complete" aria-label="완료 화면으로 돌아가기">‹</button>
+          <strong>모임 결과</strong>
+          <span class="role-badge">주최자</span>
+        </header>
+        <div class="flow-copy compact">
+          <span class="step-badge">✣ LIVE RESULT</span>
+          <h1 id="results-title">우리 언제 만날까요?</h1>
+          <p>친구들이 고른 시간을 모았어요. 새로고침하면 최신 결과를 볼 수 있어요.</p>
+        </div>
+        <div class="result-summary-card">
+          <div><small>현재 응답</small><strong id="resultResponseCount">1명</strong></div>
+          <div><small>참여 예정</small><strong id="resultParticipantLimit">6명</strong></div>
+          <button id="refreshResults" type="button" aria-label="결과 새로고침">↻</button>
+        </div>
+        <section class="best-slots-card">
+          <div class="best-slots-head"><div><span>★</span><strong>가장 많이 겹치는 시간</strong></div><small>응답이 늘면 자동으로 바뀌어요</small></div>
+          <div class="best-slots-list" id="bestSlotsList"><p>결과를 불러오는 중이에요.</p></div>
+        </section>
+        <div class="result-tip"><span>✦</span><p><strong>아직 확정 전이에요</strong><br />모든 친구의 응답을 받은 뒤 최종 시간을 정해주세요.</p></div>
+        <button class="bottom-cta" id="resultCopyLink" type="button">참여 링크 다시 복사</button>
+      </section>
+
+      <section class="screen flow-screen participant-screen" data-screen="participant" aria-labelledby="participant-title">
+        <header class="participant-header">
+          <button class="icon-button" id="participantBack" type="button" aria-label="이전 화면으로 돌아가기">‹</button>
+          <div><strong id="participantMeetingName">토이프로젝트 회의</strong><small>주최자가 정한 기간 · 11월 2–30일</small></div>
+          <span class="role-badge" id="participantRole">주최자</span>
+        </header>
+        <div class="flow-copy compact">
+          <span class="step-badge">✣ MY SCHEDULE</span>
+          <h1 id="participant-title">나는 언제 가능한가요?</h1>
+          <p id="participantDescription">주최자 본인의 세부 날짜와 시간을 먼저 골라주세요.</p>
+        </div>
+        <div class="nl-card participant-ai">
+          <span class="ai-kicker">가장 빠른 방법</span>
+          <div class="nl-title"><span>✦</span><div><strong>일일이 누르기 귀찮다면 말로 한 번에</strong><small>입력한 날짜와 시간을 달력에서 확인하고 수정하세요.</small></div></div>
+          <div class="nl-input"><input id="participantNaturalInput" type="text" placeholder="예: 3,5,9,11일에는 밤 10시 이후 다 가능" /><button id="participantParseButton" type="button">입력 적용</button></div>
+          <div class="suggestions participant-suggestions"><button type="button">3,5,9,11일에는 밤 10시 이후 다 가능</button><button type="button">2,4,6일에는 아침 10시 이후 가능</button><button type="button">주말엔 밤 9시 이후 다 돼</button></div>
+          <div class="time-writing-guide"><strong>시간 표현 팁</strong><span><b>아침 10시</b> = 10:00</span><span><b>밤 10시</b> = 22:00</span><small>‘10시’만 쓰면 오전인지 밤인지 한 번 확인해요.</small></div>
+        </div>
+        <div class="parse-result" id="participantParseResult" hidden aria-live="polite"></div>
+        <section class="calendar-card participant-calendar-card" aria-labelledby="participantMonthLabel">
+          <header><span></span><h2 id="participantMonthLabel">2026년 11월</h2><span></span></header>
+          <div class="calendar-hint"><span>주최자 후보 기간</span><strong id="participantRangeLabel">11월 2–30일</strong></div>
+          <div class="week-row" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+          <div class="calendar-grid participant-calendar" id="participantCalendar" role="grid"></div>
+          <div class="marker-legend"><span><i class="m"></i>오전</span><span><i class="a"></i>오후</span><span><i class="e"></i>저녁</span></div>
+        </section>
+        <section class="time-card participant-time-card">
+          <div class="section-title"><div><strong id="participantActiveTitle">11월 2일 월요일</strong><small>가능한 시간대를 모두 선택하세요.</small></div><span id="participantDayStatus">미입력</span></div>
+          <div class="exact-ai-note" id="exactAiNote" hidden></div>
+          <div class="period-row participant-periods">
+            <button type="button" data-participant-period="morning"><i>☀</i><span>오전<small>06–12시</small></span><b></b></button>
+            <button type="button" data-participant-period="afternoon"><i>◐</i><span>오후<small>12–18시</small></span><b></b></button>
+            <button type="button" data-participant-period="evening"><i>☾</i><span>저녁<small>18–24시</small></span><b></b></button>
+          </div>
+          <div class="exact-time-picker">
+            <strong>정확한 시간 직접 선택</strong>
+            <div><label>시작 <input id="exactStart" type="time" step="1800" /></label><label>종료 <input id="exactEnd" type="time" step="1800" /></label><button id="applyExactTime" type="button">적용</button></div>
+            <small>같은 날의 시작·종료 시간을 선택해 주세요.</small>
+          </div>
+        </section>
+        <button class="bottom-cta in-flow" id="submitAvailability" type="button">내 가능 시간 입력 완료</button>
       </section>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="./app.js"></script>
+    <script src="/availability-parser.js"></script>
+    <script src="/meeting-api.js"></script>
+    <script src="/app.js"></script>
   </body>
 </html>

@@ -1,0 +1,17 @@
+{
+  "name": "meetpick-live-preview",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "npm run test:parser && npm run test:api && npm run test:browser",
+    "test:parser": "node --test parser-test.mjs",
+    "eval:parser": "node parser-diversity-eval.mjs",
+    "test:api": "node --test meeting-api-test.mjs",
+    "test:browser": "node browser-test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.64.1",
+    "vite": "^7.2.2"
+  }
+}

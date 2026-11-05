@@ -4,11 +4,13 @@
 
 ## 실행
 
-별도 빌드 없이 `dist/index.html`을 정적 서버로 열면 됩니다.
+별도 빌드 없이 `dist/index.html`을 Vite 개발 서버로 엽니다. 파일을 저장하면 브라우저가 자동으로 갱신됩니다.
 
 ```powershell
-npx serve dist
+npm run dev
 ```
+
+브라우저 주소: `http://127.0.0.1:4311`
 
 ## 구현된 흐름
 
