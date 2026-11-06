@@ -36,6 +36,23 @@
         <button class="preview-button" id="hostListRefresh" type="button">목록 새로고침</button>
       </section>
 
+      <section class="screen flow-screen invitation-loading-screen" data-screen="inviteLoading" aria-live="polite">
+        <div class="invitation-loading">✦<p>초대장을 불러오고 있어요.</p></div>
+      </section>
+
+      <section class="screen flow-screen invitation-screen" data-screen="invitation" aria-labelledby="invitation-title">
+        <div class="brand" aria-label="MeetPick"><span>Meet</span><b>P</b><i>!</i><b>ck</b></div>
+        <div class="invitation-copy">
+          <span class="invitation-badge">✦ 모임 초대장이 도착했어요</span>
+          <h1 id="invitation-title"><span id="invitationName"></span>에<br />초대받았어요!</h1>
+          <p>함께 만날 수 있는 시간을 골라주세요.<br />로그인 없이 바로 응답할 수 있어요.</p>
+        </div>
+        <div class="invitation-art"><img src="/meetpick-hero.png" alt="모임을 기다리는 친구들" /><span aria-hidden="true">✦</span></div>
+        <div class="invitation-details"><div><small>만남 후보 기간</small><strong id="invitationRange"></strong></div><div><small>함께할 인원</small><strong id="invitationCount"></strong></div></div>
+        <button class="main-cta invitation-respond" id="invitationRespond" type="button">초대에 응답하기</button>
+        <button class="invitation-create" id="invitationCreate" type="button">나도 모임 주최하기 <span aria-hidden="true">→</span></button>
+      </section>
+
       <section class="screen flow-screen" data-screen="details" aria-labelledby="details-title">
         <header class="flow-header">
           <button class="icon-button back" type="button" data-back="home" aria-label="홈으로 돌아가기">‹</button>

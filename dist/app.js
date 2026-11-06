@@ -652,7 +652,9 @@ async function enablePushNotifications() {
 }
 $("#enablePush").addEventListener("click", enablePushNotifications);
 $("#enablePushResults").addEventListener("click", enablePushNotifications);
-$("#participantBack").addEventListener("click", () => showScreen(state.isSharedGuest ? "home" : state.availabilityContext === "host" ? "availability" : "complete"));
+$("#participantBack").addEventListener("click", () => showScreen(state.isSharedGuest ? (localStorage.getItem(`meetpick:response:${state.meetingCode}`) ? "waiting" : "invitation") : state.availabilityContext === "host" ? "availability" : "complete"));
+$("#invitationRespond").addEventListener("click", () => showScreen("participant"));
+$("#invitationCreate").addEventListener("click", () => window.location.assign('/?create=1'));
 $$('[data-participant-period]').forEach((button) => button.addEventListener('click', () => {
   const day = state.participantActiveDay;
   const availability = state.availabilityByContext[state.availabilityContext];
@@ -830,6 +832,7 @@ renderHostCalendar();
 async function initializeSharedMeeting() {
   const match = window.location.pathname.match(/^\/join\/([A-Z0-9]+)\/?$/i);
   if (!match) return;
+  showScreen("inviteLoading");
   try {
     const { meeting } = await MeetPickApi.getMeeting(match[1].toUpperCase());
     applyMeetingToState(meeting);
@@ -863,7 +866,12 @@ async function initializeSharedMeeting() {
       $("#waitingCount").textContent = `${meeting.responseCount} / ${meeting.participantLimit}명 응답`;
       renderWaitingMessage(savedUnavailable);
       showScreen("waiting");
-    } else showScreen("participant");
+    } else {
+      $("#invitationName").textContent = meeting.name;
+      $("#invitationRange").textContent = `${meeting.year}년 ${meeting.month + 1}월 ${meeting.rangeStart}일–${meeting.rangeEnd}일`;
+      $("#invitationCount").textContent = `${meeting.participantLimit}명`;
+      showScreen("invitation");
+    }
   } catch {
     toast("유효하지 않거나 만료된 모임 링크예요.");
     window.history.replaceState({}, "", "/");
@@ -886,7 +894,14 @@ async function restoreHostFromPrivateLink() {
   } catch { toast("주최자 링크를 확인하지 못했어요. 링크와 모임 만료 여부를 확인해주세요."); }
   return true;
 }
-restoreHostFromPrivateLink().then((restoring) => { if (!restoring) initializeSharedMeeting(); });
+restoreHostFromPrivateLink().then((restoring) => {
+  if (!restoring) {
+    if (window.location.pathname === '/' && new URLSearchParams(window.location.search).get('create') === '1') {
+      window.history.replaceState({}, '', '/');
+      $("#startButton").click();
+    } else initializeSharedMeeting();
+  }
+});
 const notificationHost = new URLSearchParams(window.location.search).get('host');
 if (notificationHost && /^[A-Z0-9]+$/i.test(notificationHost) && localStorage.getItem(`meetpick:host:${notificationHost}`)) {
   openHostMeeting(notificationHost);

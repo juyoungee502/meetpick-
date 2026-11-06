@@ -213,3 +213,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(88, 166, 129
 .host-limit-card button { margin-left: auto; padding: 8px 16px; border: 0; border-radius: 9px; color: white; background: #5b8e72; font-weight: 700; cursor: pointer; }
 .backup-info p { margin: 0 0 8px; }
 .host-calendar-card .day:disabled { opacity: .3; cursor: not-allowed; }
+.invitation-screen { padding: max(32px, env(safe-area-inset-top)) 26px max(26px, env(safe-area-inset-bottom)); }
+.invitation-copy { margin-top: 42px; text-align: left; }
+.invitation-badge { display: inline-flex; padding: 7px 12px; border-radius: 20px; background: #e7f5eb; color: #65a37d; font-size: 11px; font-weight: 800; }
+.invitation-copy h1 { margin: 18px 0 12px; color: #303c34; font-size: 28px; line-height: 1.3; letter-spacing: -1px; overflow-wrap: anywhere; }
+.invitation-copy p { margin: 0; color: #7b9283; font-size: 12px; line-height: 1.75; }
+.invitation-art { position: relative; display: grid; place-items: center; margin: 24px 0 18px; border-radius: 24px; background: #fff; box-shadow: 0 12px 30px #e5bb5830; overflow: hidden; }
+.invitation-art img { width: min(100%, 230px); height: 160px; object-fit: contain; }
+.invitation-art > span { position: absolute; right: 12%; top: 17%; color: #e6a83d; font-size: 22px; }
+.invitation-details { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 17px; border: 1px solid #e0eee4; border-radius: 16px; background: #fff; }
+.invitation-details div { display: flex; flex-direction: column; gap: 6px; }.invitation-details small { color: #91a69a; font-size: 10px; }.invitation-details strong { color: #3f7456; font-size: 12px; }
+.invitation-respond { margin-top: 24px; }
+.invitation-create { margin-top: 12px; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: #5c8c6f; font-size: 12px; font-weight: 800; cursor: pointer; }
+.invitation-create span { margin-left: 4px; }
+.invitation-loading { margin: auto; color: #6b9c7c; font-size: 24px; text-align: center; }.invitation-loading p { font-size: 12px; }

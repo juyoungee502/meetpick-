@@ -10,6 +10,7 @@ try {
   const meeting=await store.createMeeting({name:'개선 테스트',participantLimit:3,year:2026,month:10,rangeStart:2,rangeEnd:10,hostAvailability:{5:{periods:['evening']}}});
   const guestContext=await browser.newContext(); const guest=await guestContext.newPage();
   await guest.goto(`${origin}/join/${meeting.meeting.code}`);
+  await guest.getByRole('button',{name:'초대에 응답하기'}).click();
   await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
   await guest.locator('#participantName').fill('<img>');
   await guest.locator('#participantCalendar .day[aria-label^="11월 5일"]').click();
@@ -38,6 +39,7 @@ try {
   const noTime=await store.createMeeting({name:'불참 테스트',participantLimit:2,year:2026,month:10,rangeStart:2,rangeEnd:8,hostAvailability:{5:{periods:['afternoon']}}});
   const otherContext=await browser.newContext(); const other=await otherContext.newPage();
   await other.goto(`${origin}/join/${noTime.meeting.code}`);
+  await other.getByRole('button',{name:'초대에 응답하기'}).click();
   await other.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
   other.once('dialog',dialog=>dialog.accept());
   await other.locator('#submitUnavailable').click();

@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createProductionServer } from './production-server.mjs';
+import { MeetingsStore } from './server/meetings-store.mjs';
+
+const store=new MeetingsStore(), server=createProductionServer(store);
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+  const {meeting,hostToken}=await store.createMeeting({name:'우리 <친구들>',participantLimit:2,year:2026,month:10,rangeStart:7,rangeEnd:30,hostAvailability:{7:{periods:['evening']}}});
+  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const guest=await context.newPage();
+  await guest.goto(`${origin}/join/${meeting.code}`);
+  await guest.getByRole('button',{name:'초대에 응답하기'}).waitFor();
+  assert.equal(await guest.locator('#invitationName').innerText(),'우리 <친구들>');
+  assert.equal(await guest.locator('#invitationName').locator('*').count(),0);
+  assert.match(await guest.locator('#invitationRange').innerText(),/11월 7일–30일/);
+  assert.equal(await guest.locator('#invitationCount').innerText(),'2명');
+  const other=await context.newPage();
+  await other.goto(`${origin}/join/${meeting.code}`);
+  await other.getByRole('button',{name:'나도 모임 주최하기'}).click();
+  await other.getByRole('heading',{name:'어떤 모임인가요?'}).waitFor();
+  assert.equal(new URL(other.url()).pathname,'/');
+  assert.equal(new URL(other.url()).search,'');
+  await guest.locator('#invitationRespond').click();
+  await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
+  await guest.locator('[data-participant-period="evening"]').click();
+  await guest.locator('#submitAvailability').click();
+  await guest.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();
+  assert.equal(await guest.getByRole('button',{name:'나도 모임 주최하기'}).count(),0);
+  await guest.reload();
+  await guest.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();
+  await store.finalize(meeting.code,hostToken,{day:7,startTime:'18:00',endTime:'19:00'});
+  await guest.reload();
+  await guest.getByRole('heading',{name:'드디어 만나요!'}).waitFor();
+  assert.equal(await guest.locator('#finalTime').innerText(),'18:00 – 19:00');
+  await context.close();
+  console.log('Invitation: safe meeting details, direct hosting, response, return, and finalized link passed');
+} finally {await browser.close(); await new Promise(resolve=>server.close(resolve));}

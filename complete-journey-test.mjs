@@ -27,6 +27,7 @@ try {
   const guestContext=await browser.newContext({viewport:{width:390,height:844}});
   const guest=await guestContext.newPage();
   await guest.goto(link);
+  await guest.getByRole('button',{name:'초대에 응답하기'}).click();
   await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
   await guest.locator('[data-participant-period="evening"]').click();
   await guest.locator('#submitAvailability').click();
