@@ -26,6 +26,7 @@
       return request(`/api/meetings/${encodeURIComponent(code)}/results`, { headers: { "x-meetpick-host-token": hostToken } });
     },
     getFinal(code) { return request(`/api/meetings/${encodeURIComponent(code)}/final`); },
+    updateLimit(code, token, limit) { return request(`/api/meetings/${encodeURIComponent(code)}/limit`, { method: "POST", headers: { "x-meetpick-host-token": token }, body: JSON.stringify({limit}) }); },
     finalize(code, token, payload) { return request(`/api/meetings/${encodeURIComponent(code)}/final`, { method: "POST", headers: { "x-meetpick-host-token": token }, body: JSON.stringify(payload) }); },
     registerPush(code, token, subscription) { return request(`/api/meetings/${encodeURIComponent(code)}/push`, { method: "POST", headers: { "x-meetpick-host-token": token }, body: JSON.stringify(subscription) }); },
   };

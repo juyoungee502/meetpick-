@@ -8,7 +8,7 @@ export function createVercelHandler(store) {
     if (!url.pathname.startsWith("/api/meetings")) {
       const code = request.query?.mp_code ?? url.searchParams.get("mp_code");
       const action = request.query?.mp_action ?? url.searchParams.get("mp_action");
-      if ((code && !/^[A-Z0-9]+$/i.test(code)) || (action && !["availability", "results", "final", "push"].includes(action))) {
+      if ((code && !/^[A-Z0-9]+$/i.test(code)) || (action && !["availability", "results", "final", "push", "limit"].includes(action))) {
         response.writeHead(404, { "content-type": "application/json" });
         return response.end('{"error":"NOT_FOUND"}');
       }

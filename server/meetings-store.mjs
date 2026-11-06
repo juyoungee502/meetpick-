@@ -83,12 +83,12 @@ function calculateResults(record) {
     meeting: publicMeeting(record),
     totalResponses: record.responses.length,
     participants: record.responses.map((response, index) => ({
-      label: response.isHost || index === 0 ? "주최자" : `참여자 ${index}`,
+      label: response.isHost || index === 0 ? "주최자" : (response.displayName || `참여자 ${index}`),
       isHost: Boolean(response.isHost || index === 0),
       availability: response.availability,
     })),
     slots,
-    bestSlots: merged.filter((slot) => slot.count === (slots[0]?.count || 0)).slice(0, 6),
+    bestSlots: merged.filter((slot) => slot.count === (slots[0]?.count || 0)),
   };
 }
 
@@ -176,7 +176,7 @@ export class MeetingsStore {
     if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
     const response = record.responses.find((item) => item.id === responseId && item.editToken === editToken && !item.isHost);
     if (!response) throw new Error("INVALID_EDIT_TOKEN");
-    return { availability: response.availability };
+    return { availability: response.availability, displayName: response.displayName || null };
   }
 
   async submitAvailability(code, input) {
@@ -184,8 +184,10 @@ export class MeetingsStore {
     if (!record) throw new Error("MEETING_NOT_FOUND");
     if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
     if (record.finalization) throw new Error("MEETING_FINALIZED");
-    const availability = cleanAvailability(input.availability, record.rangeStart, record.rangeEnd);
-    if (!Object.keys(availability).length) throw new Error("EMPTY_AVAILABILITY");
+    const availability = input.unavailable === true ? {} : cleanAvailability(input.availability, record.rangeStart, record.rangeEnd);
+    if (!Object.keys(availability).length && input.unavailable !== true) throw new Error("EMPTY_AVAILABILITY");
+    const displayName = String(input.displayName || "").trim();
+    if (displayName.length > 20 || /[\x00-\x1f\x7f]/.test(displayName)) throw new Error("INVALID_DISPLAY_NAME");
 
     const responseId = String(input.responseId || "");
     const editToken = String(input.editToken || "");
@@ -194,13 +196,14 @@ export class MeetingsStore {
     const now = new Date().toISOString();
     if (response) {
       response.availability = availability;
+      if (Object.hasOwn(input, "displayName")) response.displayName = displayName || null;
       response.updatedAt = now;
     } else {
       if (record.responses.length >= record.participantLimit) throw new Error("MEETING_FULL");
       response = {
         id: `guest_${randomCode(7)}`,
         editToken: randomToken(),
-        displayName: `참여자 ${record.responses.length}`,
+        displayName: displayName || null,
         availability,
         isHost: false,
         createdAt: now,
@@ -225,6 +228,18 @@ export class MeetingsStore {
     if (!record) throw new Error("MEETING_NOT_FOUND");
     if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
     return { finalization: record.finalization || null };
+  }
+
+  async updateLimit(code, hostToken, limit) {
+    const record = this.records.get(String(code || "").toUpperCase());
+    if (!record) throw new Error("MEETING_NOT_FOUND");
+    if (new Date(record.expiresAt).getTime() < Date.now()) throw new Error("MEETING_EXPIRED");
+    if (!hostToken || hostToken !== record.hostToken) throw new Error("INVALID_HOST_TOKEN");
+    if (record.finalization) throw new Error("MEETING_FINALIZED");
+    if (!Number.isInteger(limit) || limit < 2 || limit > 30 || limit < record.responses.length) throw new Error("INVALID_PARTICIPANT_LIMIT");
+    record.participantLimit = limit;
+    await this.persist();
+    return {meeting: publicMeeting(record)};
   }
 
   async finalize(code, hostToken, input) {

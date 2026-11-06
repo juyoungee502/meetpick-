@@ -16,9 +16,9 @@
 
 ## 공개 전 확인
 
-- 새 Supabase 프로젝트에 `supabase/meetpick-v2.sql`이 한 번 적용되어 있어야 한다. 기존 `dream`이나 예전 프로젝트에는 적용하지 않는다.
+- 새 Supabase 프로젝트에 `supabase/meetpick-v2.sql`, `supabase/meeting-finalization.sql`, `supabase/participant-results.sql`, `supabase/tester-improvements.sql`을 순서대로 한 번씩 적용한다. 푸시를 사용하려면 `node setup-push.mjs`로 생성한 비공개 `supabase/.host-push-private.sql`도 한 번 적용하고 `.env.push`의 값을 서버에 설정한다. 비공개 파일과 환경 변수는 저장소에 올리지 않는다. 기존 `dream`이나 예전 프로젝트에는 적용하지 않는다.
 - 실제 도메인에서 별도 브라우저나 휴대폰으로 모임 생성, 참여, 수정, 결과 조회, 재접속을 검증한다.
 - 현재 Supabase RPC는 익명으로 호출할 수 있으므로 공개 배포 전 요청 제한과 남용 방지 대책이 필요하다. 서버 앞단 제한만으로 직접 RPC 호출까지 제한되지는 않는다.
 - 모임은 45일이 지나면 접근할 수 없지만, 만료 데이터의 자동 삭제는 아직 구현되지 않았다.
 - 개인정보 안내와 데이터 삭제 방침을 제공한다.
-- Supabase 데이터 접근은 토큰으로 제어한다. 결과를 다시 볼 토큰은 생성한 브라우저에 저장되므로 브라우저 데이터를 지우면 복구할 수 없다.
+- Supabase 데이터 접근은 토큰으로 제어한다. 주최자는 관리 화면에서 비밀 링크를 따로 보관해 다른 브라우저에서 복원할 수 있다. 비밀 링크를 보관하지 않고 브라우저 데이터를 지우면 복구할 수 없다.

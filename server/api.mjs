@@ -47,7 +47,7 @@ export function createApiHandler(store) {
       if (method === "POST" && url.pathname === "/api/meetings") {
         result = json(await store.createMeeting(await readJson(request)), 201);
       } else {
-        const match = url.pathname.match(/^\/api\/meetings\/([A-Z0-9]+)(?:\/(availability|results|final|push))?$/i);
+        const match = url.pathname.match(/^\/api\/meetings\/([A-Z0-9]+)(?:\/(availability|results|final|push|limit))?$/i);
         if (!match) result = json({ error: "NOT_FOUND" }, 404);
         else {
           const [, code, action] = match;
@@ -74,6 +74,9 @@ export function createApiHandler(store) {
             result = json(await store.finalize(code, request.headers["x-meetpick-host-token"], await readJson(request)));
           } else if (method === "POST" && action === "push" && store.registerPush) {
             result = json(await store.registerPush(code, request.headers["x-meetpick-host-token"], await readJson(request)));
+          } else if (method === "POST" && action === "limit") {
+            const input = await readJson(request);
+            result = json(await store.updateLimit(code, request.headers["x-meetpick-host-token"], input.limit));
           } else result = json({ error: "METHOD_NOT_ALLOWED" }, 405);
         }
       }

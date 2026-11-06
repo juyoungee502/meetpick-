@@ -76,6 +76,7 @@
           <span class="step-badge">✣ STEP 2</span>
           <h1 id="availability-title">만남 기간을 정하세요</h1>
           <p>주최자만 기간을 정할 수 있어요. 참여자는 이 안에서 가능한 날짜를 골라요.</p>
+          <p>후보 기간은 한 달 안에서 오늘부터 44일 이내로 선택해요. 모임 링크는 만든 뒤 45일 후 만료돼요.</p>
         </div>
         <div class="range-heading host-range-heading">
           <span>1</span><div><strong>시작일과 종료일을 차례로 누르세요</strong><small>두 날짜 사이가 만남 후보 기간이 됩니다.</small></div>
@@ -135,6 +136,8 @@
         <div class="link-label"><span>↗</span><div><strong>참여 링크</strong><small>로그인 없이 바로 참여할 수 있어요</small></div></div>
         <div class="link-box"><span id="meetingLink">meetpick.app/join/MP-2411</span><button id="copyLink" type="button">복사</button></div>
         <button class="results-button" id="viewResults" type="button">현재 응답 결과 보기</button>
+        <button class="preview-button" data-host-backup type="button">주최자 비밀 링크 보관하기</button>
+        <div class="backup-info" hidden><p>이 링크가 있으면 누구나 주최자로 모임을 관리할 수 있어요. 친구에게 보내지 말고 본인만 보관하세요.</p><input type="text" readonly aria-label="주최자 비밀 링크" /></div>
         <button class="results-button" id="enablePush" type="button">친구들 응답 완료 알림 받기</button>
         <small id="pushStatus" role="status">알림을 켜면 모두 응답했을 때 알려드려요.</small>
         <button class="preview-button" id="previewParticipant" type="button">참여자 화면 미리보기</button>
@@ -162,6 +165,9 @@
           <div><small>참여 예정</small><strong id="resultParticipantLimit">6명</strong></div>
           <button id="refreshResults" type="button" aria-label="결과 새로고침">↻</button>
         </div>
+        <div class="host-limit-card"><label for="hostLimit">참여 예정 인원 조정</label><div><input id="hostLimit" type="number" min="2" max="30" inputmode="numeric" /><span>명</span><button id="saveHostLimit" type="button">변경</button></div><small>이미 응답한 인원보다 적게 줄일 수 없어요.</small></div>
+        <button class="preview-button" data-host-backup type="button">주최자 비밀 링크 보관하기</button>
+        <div class="backup-info" hidden><p>이 링크가 있으면 누구나 주최자로 모임을 관리할 수 있어요. 친구에게 보내지 말고 본인만 보관하세요.</p><input type="text" readonly aria-label="주최자 비밀 링크" /></div>
         <button class="results-button" id="enablePushResults" type="button">응답 완료 알림 켜기</button>
         <section class="result-people-card" aria-labelledby="result-people-title">
           <div class="people-heading"><div><span class="people-eyebrow">OUR PEOPLE</span><h2 id="result-people-title">우리 모임 친구들</h2><p>캐릭터를 누르면 일정을 볼 수 있어요.</p></div><span class="people-sparkle" aria-hidden="true">✦</span></div>
@@ -171,6 +177,7 @@
         <section class="best-slots-card">
           <div class="best-slots-head"><div><span>★</span><strong>가장 많이 겹치는 시간</strong></div><small>응답이 늘면 자동으로 바뀌어요</small></div>
           <div class="best-slots-list" id="bestSlotsList"><p>결과를 불러오는 중이에요.</p></div>
+          <button class="preview-button" id="moreSlots" type="button" hidden>가능한 시간 더 보기</button>
         </section>
         <section class="participant-schedules-card" aria-labelledby="participant-schedules-title">
           <div class="schedules-heading"><div><span class="people-eyebrow">EACH SCHEDULE</span><h2 id="participant-schedules-title">친구별 가능 일정</h2><p>각자의 날짜와 시간을 보고 조율해 보세요.</p></div><span aria-hidden="true">✳</span></div>
@@ -195,13 +202,15 @@
         <div class="final-card"><small id="finalMeetingName"></small><strong id="finalDate"></strong><b id="finalTime"></b><span>이 시간에 만나요!</span></div>
         <p>이 참여 링크를 다시 열면 확정된 시간을 확인할 수 있어요. 친구들에게도 링크를 공유해주세요.</p>
         <button class="bottom-cta in-flow" id="finalCopyLink" type="button">확정된 약속 링크 복사</button>
+        <button class="preview-button" data-host-backup id="finalBackup" type="button" hidden>주최자 비밀 링크 보관하기</button>
+        <div class="backup-info" hidden><p>이 링크가 있으면 누구나 주최자로 모임을 관리할 수 있어요. 친구에게 보내지 말고 본인만 보관하세요.</p><input type="text" readonly aria-label="주최자 비밀 링크" /></div>
         <button class="preview-button" id="finalHostList" type="button" hidden>내 모임 목록으로</button>
       </section>
 
       <section class="screen flow-screen waiting-screen" data-screen="waiting" aria-labelledby="waiting-title">
         <div class="final-celebration" aria-hidden="true">✦ ✓ ✦</div>
         <span class="step-badge">응답 완료</span><h1 id="waiting-title">가능한 시간을 전했어요!</h1>
-        <p>주최자가 시간을 확정하면 이 참여 링크에서 약속을 확인할 수 있어요.</p>
+        <p id="waitingMessage">주최자가 시간을 확정하면 이 참여 링크에서 약속을 확인할 수 있어요.</p>
         <div class="final-card"><strong id="waitingCount"></strong><span>친구들의 응답을 모으고 있어요</span></div>
         <button class="results-button" id="checkFinal" type="button">확정된 시간 확인하기</button>
         <button class="preview-button" id="editGuest" type="button">내 가능 시간 수정하기</button>
@@ -218,6 +227,7 @@
           <h1 id="participant-title">나는 언제 가능한가요?</h1>
           <p id="participantDescription">주최자 본인의 세부 날짜와 시간을 먼저 골라주세요.</p>
         </div>
+        <label class="participant-name-card" id="participantNameCard" hidden><strong>이름 또는 별명 <span>선택</span></strong><small>주최자가 누구의 일정인지 알 수 있어요.</small><input id="participantName" type="text" maxlength="20" placeholder="예: 주영" autocomplete="nickname" /></label>
         <div class="nl-card participant-ai">
           <span class="ai-kicker">가장 빠른 방법</span>
           <div class="nl-title"><span>✦</span><div><strong>일일이 누르기 귀찮다면 말로 한 번에</strong><small>입력한 날짜와 시간을 달력에서 확인하고 수정하세요.</small></div></div>
@@ -248,6 +258,7 @@
           </div>
         </section>
         <button class="bottom-cta in-flow" id="submitAvailability" type="button">내 가능 시간 입력 완료</button>
+        <button class="preview-button" id="submitUnavailable" type="button" hidden>이 기간에는 가능한 시간이 없어요</button>
       </section>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

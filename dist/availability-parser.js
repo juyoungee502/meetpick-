@@ -20,6 +20,7 @@
   function normalize(text) {
     return String(text || "")
       .replace(/[，、]/g, ",")
+      .replace(/(\d{1,2})\s*일\s*(?:과|와|이랑|하고|,|\s+)\s*(?=\d{1,2}\s*일)/g, "$1,")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -199,6 +200,16 @@
     const candidateSet = new Set(candidates);
     const excludedSet = new Set(exclusions.days);
     const anchors = extractAnchors(text, context, exclusions.spans);
+    // Adjacent weekday selectors share the following time, e.g. "토요일 일요일 저녁".
+    for (let index = 0; index + 1 < anchors.length;) {
+      const current = anchors[index], next = anchors[index + 1];
+      const between = text.slice(current.end, next.start);
+      if (current.source === "group" && next.source === "group" && /^(?:\s|,|과|와|이랑|하고)*$/.test(between)) {
+        current.days = unique([...current.days, ...next.days]);
+        current.end = next.end;
+        anchors.splice(index + 1, 1);
+      } else index += 1;
+    }
     if (!anchors.length) anchors.push({ start: 0, end: 0, days: candidates, source: "candidate_range" });
 
     const schedules = [];

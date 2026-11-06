@@ -18,6 +18,7 @@ try {
   await page.locator('#resumeHost').click();
   await page.getByRole('button',{name:'모임 결과 보기 →'}).click();
   await page.getByRole('heading',{name:'친구별 가능 일정'}).waitFor();
+  await page.locator('.person-chip').first().waitFor();
   assert.equal(await page.locator('.person-chip').count(),5);
   assert.equal(await page.locator('.person-chip.waiting').count(),2);
   assert.match(await page.locator('#schedule-person-0').innerText(), /하루 종일 가능/);

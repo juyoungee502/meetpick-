@@ -47,6 +47,8 @@ try {
   await page.locator('#meetingName').fill('새 모임');
   await page.locator('#detailsNext').click();
   assert.equal(await page.locator('#availabilityNext').isDisabled(),true);
+  await page.locator('#prevMonth').click();
+  assert.equal(await page.locator('#calendar button.day:enabled').count(),0);
   await context.close();
   console.log('Browser: legacy host keys, multiple meetings, status, navigation, and notification links passed');
 } finally { await browser.close(); await new Promise((resolve) => server.close(resolve)); }

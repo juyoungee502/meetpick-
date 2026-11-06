@@ -9,11 +9,11 @@
     "dev": "node dev-server.mjs",
     "start": "node production-server.mjs",
     "test": "npm run test:parser && npm run test:api && npm run test:production && npm run test:browser",
-    "test:parser": "node --test parser-test.mjs",
+    "test:parser": "node --test parser-test.mjs tester-improvements-parser-test.mjs",
     "eval:parser": "node parser-diversity-eval.mjs",
     "test:api": "node --test meeting-api-test.mjs",
-    "test:production": "node --test production-server-test.mjs vercel-adapter-test.mjs",
-    "test:browser": "node browser-test.mjs"
+    "test:production": "node --test production-server-test.mjs vercel-adapter-test.mjs push-test.mjs",
+    "test:browser": "node complete-journey-test.mjs && node host-list-browser-test.mjs && node result-people-browser-test.mjs && node finalization-browser-test.mjs && node tester-improvements-browser-test.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.64.1",

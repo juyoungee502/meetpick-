@@ -1,0 +1,46 @@
+// Full UI flow on an isolated server, with separate browser contexts.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createProductionServer } from './production-server.mjs';
+import { MeetingsStore } from './server/meetings-store.mjs';
+const server=createProductionServer(new MeetingsStore());
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin=`http://127.0.0.1:${server.address().port}`;
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+  const hostContext=await browser.newContext({viewport:{width:390,height:844}});
+  const host=await hostContext.newPage();
+  await host.goto(origin);
+  await host.locator('#startButton').click();
+  await host.locator('#meetingName').fill('전체 흐름 테스트');
+  await host.locator('#participantCount').fill('2');
+  await host.locator('#detailsNext').click();
+  await host.locator('#nextMonth').click();
+  await host.locator('#calendar button.day').filter({hasText:/^10$/}).click();
+  await host.locator('#calendar button.day').filter({hasText:/^15$/}).click();
+  await host.locator('#availabilityNext').click();
+  await host.locator('[data-participant-period="evening"]').click();
+  await host.locator('#submitAvailability').click();
+  await host.locator('#createMeeting').click();
+  await host.getByRole('heading',{name:'모임이 만들어졌어요!'}).waitFor();
+  const link=`http://${await host.locator('#meetingLink').innerText()}`;
+  const guestContext=await browser.newContext({viewport:{width:390,height:844}});
+  const guest=await guestContext.newPage();
+  await guest.goto(link);
+  await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
+  await guest.locator('[data-participant-period="evening"]').click();
+  await guest.locator('#submitAvailability').click();
+  await guest.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();
+  await host.locator('#viewResults').click();
+  await host.getByRole('button',{name:'이 시간 선택'}).first().click();
+  host.once('dialog',dialog=>dialog.accept());
+  await host.locator('#finalizeMeeting').click();
+  await host.getByRole('heading',{name:'드디어 만나요!'}).waitFor();
+  await guest.locator('#checkFinal').click();
+  await guest.getByRole('heading',{name:'드디어 만나요!'}).waitFor();
+  assert.equal(await guest.locator('#finalTime').innerText(),await host.locator('#finalTime').innerText());
+  await guest.reload();
+  await guest.getByRole('heading',{name:'드디어 만나요!'}).waitFor();
+  await guestContext.close(); await hostContext.close();
+  console.log('Full browser journey passed: create, join, submit, finalize, check, reload');
+} finally { await browser.close(); await new Promise(resolve=>server.close(resolve)); }
