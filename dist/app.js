@@ -13,6 +13,7 @@ const state = {
   meetingUrl: null,
   isSharedGuest: false,
   selectedFinalSlot: null,
+  resultsReturn: "complete",
 };
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -25,6 +26,8 @@ function showScreen(name) {
   $$(".screen").forEach((screen) => screen.classList.toggle("active", screen.dataset.screen === name));
   if (name === "participant") renderParticipantScreen();
   if (name === "results") renderResultsScreen();
+  if (name === "hostList") renderHostMeetings();
+  if (name === "home") updateHostListButton();
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 function toast(message) {
@@ -155,6 +158,7 @@ function showFinal(finalization) {
   $("#finalMeetingName").textContent = $("#meetingName").value;
   $("#finalDate").textContent = `${state.month + 1}월 ${finalization.day}일 ${weekday}요일`;
   $("#finalTime").textContent = `${finalization.startTime} – ${finalization.endTime}`;
+  $("#finalHostList").hidden = state.isSharedGuest || !state.hostToken;
   showScreen("final");
 }
 function selectFinalSlot(slot) {
@@ -507,7 +511,17 @@ function applyParticipantNaturalInput(value, forcedMeridiem = null) {
   showNaturalPreview(parsed);
 }
 
-$("#startButton").addEventListener("click", () => showScreen("details"));
+$("#startButton").addEventListener("click", () => {
+  state.availabilityByContext.host = {};
+  state.exactStartByContext.host = {};
+  state.exactEndByContext.host = {};
+  state.rangeStart = null;
+  state.rangeEnd = null;
+  const today = new Date(); state.year = today.getFullYear(); state.month = today.getMonth();
+  $("#meetingName").value = "";
+  validateDetails(); renderHostCalendar();
+  showScreen("details");
+});
 $$('[data-back]').forEach((button) => button.addEventListener('click', () => showScreen(button.dataset.back)));
 $("#meetingName").addEventListener("input", validateDetails);
 $("#participantCount").addEventListener("input", validateDetails);
@@ -548,6 +562,10 @@ $("#createMeeting").addEventListener("click", async () => {
     });
     state.meetingCode = meeting.code;
     state.hostToken = hostToken;
+    state.isSharedGuest = false;
+    state.resultsReturn = "complete";
+    state.selectedFinalSlot = null;
+    $("#finalPicker").hidden = true;
     state.meetingUrl = `${window.location.origin}/join/${meeting.code}`;
     localStorage.setItem(`meetpick:host:${meeting.code}`, hostToken);
     localStorage.setItem("meetpick:last-host", meeting.code);
@@ -568,7 +586,9 @@ $("#previewParticipant").addEventListener("click", () => {
   state.participantActiveDay = state.rangeStart;
   showScreen("participant");
 });
-$("#viewResults").addEventListener("click", () => showScreen("results"));
+$("#viewResults").addEventListener("click", () => { state.resultsReturn = "complete"; showScreen("results"); });
+$("#resultsBack").addEventListener("click", () => showScreen(state.resultsReturn));
+$("#finalHostList").addEventListener("click", () => showScreen("hostList"));
 $("#refreshResults").addEventListener("click", renderResultsScreen);
 async function enablePushNotifications() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !globalThis.MEETPICK_VAPID_PUBLIC_KEY) return toast("이 브라우저에서는 알림을 사용할 수 없어요.");
@@ -675,9 +695,58 @@ $("#checkFinal").addEventListener("click", async () => {
   } catch { toast("결과를 확인하지 못했어요. 다시 시도해주세요."); }
 });
 $("#goHome").addEventListener("click", () => showScreen("home"));
-$("#resumeHost").hidden = !localStorage.getItem("meetpick:last-host");
-$("#resumeHost").addEventListener("click", async () => {
-  const code = localStorage.getItem("meetpick:last-host");
+function hostMeetingCodes() {
+  return Object.keys(localStorage).filter((key) => /^meetpick:host:[A-Z0-9]+$/i.test(key) && localStorage.getItem(key))
+    .map((key) => key.slice("meetpick:host:".length)).reverse();
+}
+function updateHostListButton() {
+  const count = hostMeetingCodes().length;
+  $("#resumeHost").hidden = count === 0;
+  $("#resumeHost").textContent = count ? `내가 만든 모임 보기 · ${count}` : "내가 만든 모임 보기";
+}
+async function renderHostMeetings() {
+  const list = $("#hostMeetingsList");
+  const codes = hostMeetingCodes();
+  list.replaceChildren();
+  if (!codes.length) { list.textContent = "이 브라우저에서 만든 모임이 아직 없어요."; return; }
+  list.textContent = "모임을 불러오는 중이에요.";
+  const entries = await Promise.all(codes.map(async (code) => {
+    const [meetingResult, finalResult] = await Promise.allSettled([MeetPickApi.getMeeting(code), MeetPickApi.getFinal(code)]);
+    return { code, meetingResult, finalResult };
+  }));
+  if (!$('[data-screen="hostList"]').classList.contains('active')) return;
+  list.replaceChildren();
+  for (const { code, meetingResult, finalResult } of entries) {
+    const meeting = meetingResult.status === "fulfilled" ? meetingResult.value.meeting : null;
+    const finalization = finalResult.status === "fulfilled" ? finalResult.value.finalization : null;
+    const card = document.createElement("article"); card.className = "host-meeting-card";
+    if (meeting) localStorage.setItem(`meetpick:host-info:${code}`, JSON.stringify({name: meeting.name}));
+    let cachedName = "";
+    try { cachedName = JSON.parse(localStorage.getItem(`meetpick:host-info:${code}`) || "{}").name || ""; } catch { /* Keep the code visible if stored metadata is malformed. */ }
+    const head = document.createElement("div"); head.className = "host-meeting-head";
+    const icon = document.createElement("span"); icon.className = "host-meeting-icon"; icon.textContent = "✦"; icon.setAttribute("aria-hidden", "true");
+    const title = document.createElement("strong"); title.textContent = meeting?.name || cachedName || `모임 ${code}`;
+    const badge = document.createElement("span"); badge.className = "host-meeting-badge";
+    const errorCode = meetingResult.status === "rejected" ? meetingResult.reason?.message : "";
+    badge.textContent = !meeting ? (errorCode === "MEETING_EXPIRED" || errorCode === "MEETING_NOT_FOUND" ? "만료됨" : "확인 불가") : finalization ? "약속 확정" : meeting.responseCount >= meeting.participantLimit ? "응답 완료" : "응답 모으는 중";
+    head.append(icon, title, badge); card.append(head);
+    const detail = document.createElement("p");
+    if (!meeting) detail.textContent = errorCode === "MEETING_EXPIRED" || errorCode === "MEETING_NOT_FOUND" ? "기간이 만료되었거나 찾을 수 없는 모임이에요." : "연결을 확인하고 목록을 새로고침해 주세요.";
+    else {
+      const range = `${meeting.year}년 ${meeting.month + 1}월 ${meeting.rangeStart}–${meeting.rangeEnd}일`;
+      detail.textContent = finalization ? `${meeting.month + 1}월 ${finalization.day}일 · ${finalization.startTime}–${finalization.endTime}` : `${range} · ${meeting.responseCount}/${meeting.participantLimit}명 응답`;
+      if (finalResult.status === "rejected") detail.textContent += " · 확정 상태 확인 실패";
+    }
+    card.append(detail);
+    if (meeting) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "host-meeting-open";
+      button.textContent = finalization ? "확정된 약속 보기 →" : "모임 결과 보기 →";
+      button.addEventListener("click", () => openHostMeeting(code)); card.append(button);
+    }
+    list.append(card);
+  }
+}
+async function openHostMeeting(code) {
   const token = localStorage.getItem(`meetpick:host:${code}`);
   if (!code || !token) return toast("이 기기에 저장된 모임이 없어요.");
   try {
@@ -686,6 +755,10 @@ $("#resumeHost").addEventListener("click", async () => {
     state.hostToken = token;
     state.meetingUrl = `${window.location.origin}/join/${meeting.code}`;
     state.isSharedGuest = false;
+    state.resultsReturn = "hostList";
+    state.selectedFinalSlot = null;
+    $("#finalPicker").hidden = true;
+    localStorage.setItem("meetpick:last-host", code);
     $("#meetingLink").textContent = state.meetingUrl.replace(/^https?:\/\//, "");
     $("#completeMeetingName").textContent = meeting.name;
     $("#completeMeetingRange").textContent = `${meeting.month + 1}월 ${meeting.rangeStart}–${meeting.rangeEnd}일`;
@@ -693,7 +766,10 @@ $("#resumeHost").addEventListener("click", async () => {
   } catch {
     toast("모임을 불러오지 못했어요. 만료되었는지 확인해주세요.");
   }
-});
+}
+updateHostListButton();
+$("#resumeHost").addEventListener("click", () => showScreen("hostList"));
+$("#hostListRefresh").addEventListener("click", renderHostMeetings);
 renderHostCalendar();
 async function initializeSharedMeeting() {
   const match = window.location.pathname.match(/^\/join\/([A-Z0-9]+)\/?$/i);
@@ -736,8 +812,7 @@ async function initializeSharedMeeting() {
 initializeSharedMeeting();
 const notificationHost = new URLSearchParams(window.location.search).get('host');
 if (notificationHost && /^[A-Z0-9]+$/i.test(notificationHost) && localStorage.getItem(`meetpick:host:${notificationHost}`)) {
-  localStorage.setItem('meetpick:last-host', notificationHost);
-  $("#resumeHost").click();
+  openHostMeeting(notificationHost);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !state.meetingCode) return;

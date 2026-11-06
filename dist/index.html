@@ -25,7 +25,15 @@
           <img src="/meetpick-hero.png" alt="네 명의 친구와 중앙의 AI 빛나는 구슬" />
         </div>
         <button class="main-cta" id="startButton" type="button">모임 만들기</button>
-        <button class="preview-button" id="resumeHost" type="button" hidden>내가 만든 모임 다시 보기</button>
+        <button class="preview-button" id="resumeHost" type="button" hidden>내가 만든 모임 보기</button>
+      </section>
+
+      <section class="screen flow-screen host-list-screen" data-screen="hostList" aria-labelledby="host-list-title">
+        <header class="flow-header"><button class="icon-button back" type="button" data-back="home" aria-label="홈으로 돌아가기">‹</button><strong>내 모임</strong><span></span></header>
+        <div class="flow-copy compact"><span class="step-badge">✣ MY MEETINGS</span><h1 id="host-list-title">내가 만든 모임</h1><p>모임별 응답과 확정된 약속을 확인해 보세요.</p></div>
+        <div id="hostMeetingsList" class="host-meetings-list" aria-live="polite"><p>모임을 불러오는 중이에요.</p></div>
+        <p class="host-list-note">이 브라우저에서 만든 모임이 표시돼요. 브라우저 데이터를 지우거나 다른 기기를 사용하면 주최자 권한을 찾을 수 없어요. 모임은 생성 후 45일간 확인할 수 있어요.</p>
+        <button class="preview-button" id="hostListRefresh" type="button">목록 새로고침</button>
       </section>
 
       <section class="screen flow-screen" data-screen="details" aria-labelledby="details-title">
@@ -140,7 +148,7 @@
 
       <section class="screen flow-screen results-screen" data-screen="results" aria-labelledby="results-title">
         <header class="flow-header">
-          <button class="icon-button back" type="button" data-back="complete" aria-label="완료 화면으로 돌아가기">‹</button>
+          <button class="icon-button back" id="resultsBack" type="button" aria-label="이전 화면으로 돌아가기">‹</button>
           <strong>모임 결과</strong>
           <span class="role-badge">주최자</span>
         </header>
@@ -187,6 +195,7 @@
         <div class="final-card"><small id="finalMeetingName"></small><strong id="finalDate"></strong><b id="finalTime"></b><span>이 시간에 만나요!</span></div>
         <p>이 참여 링크를 다시 열면 확정된 시간을 확인할 수 있어요. 친구들에게도 링크를 공유해주세요.</p>
         <button class="bottom-cta in-flow" id="finalCopyLink" type="button">확정된 약속 링크 복사</button>
+        <button class="preview-button" id="finalHostList" type="button" hidden>내 모임 목록으로</button>
       </section>
 
       <section class="screen flow-screen waiting-screen" data-screen="waiting" aria-labelledby="waiting-title">

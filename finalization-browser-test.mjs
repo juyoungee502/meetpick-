@@ -16,6 +16,7 @@ try {
   const host = await context.newPage();
   await host.goto(origin);
   await host.locator('#resumeHost').click();
+  await host.getByRole('button',{name:'모임 결과 보기 →'}).click();
   await host.getByRole('heading', {name:'친구별 가능 일정'}).waitFor();
   assert.equal(await host.locator('.person-chip').count(), 2);
   assert.match(await host.locator('#schedule-person-0').innerText(), /15:00–16:30/);

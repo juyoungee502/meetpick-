@@ -16,6 +16,7 @@ try {
   const page = await context.newPage();
   await page.goto(origin);
   await page.locator('#resumeHost').click();
+  await page.getByRole('button',{name:'모임 결과 보기 →'}).click();
   await page.getByRole('heading',{name:'친구별 가능 일정'}).waitFor();
   assert.equal(await page.locator('.person-chip').count(),5);
   assert.equal(await page.locator('.person-chip.waiting').count(),2);

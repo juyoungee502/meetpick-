@@ -193,3 +193,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(88, 166, 129
 .overlap-face { display: grid; place-items: center; width: 26px; height: 26px; margin-left: -1px; border: 2px solid white; border-radius: 50%; font-size: 14px; }
 .overlap-face + .overlap-face { margin-left: -6px; }
 .overlap-face.color-0 { background: #d9eddb; }.overlap-face.color-1 { background: #fce0d5; }.overlap-face.color-2 { background: #f8e7b5; }.overlap-face.color-3 { background: #e5dcfa; }.overlap-face.color-4 { background: #d4eaf3; }
+.host-meetings-list { display: grid; gap: 12px; margin-top: 24px; color: #607c6a; font-size: 12px; }
+.host-meeting-card { padding: 18px; border: 1px solid #deebe2; border-radius: 18px; background: #fff; box-shadow: var(--shadow); }
+.host-meeting-head { display: flex; align-items: center; gap: 10px; }
+.host-meeting-head > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; color: #303c34; }
+.host-meeting-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 13px; color: #538e6e; background: #e5f4e9; font-size: 18px; }
+.host-meeting-badge { flex: 0 0 auto; padding: 6px 8px; border-radius: 14px; background: #edf7ef; color: #5b896b; font-weight: 700; font-size: 9px; }
+.host-meeting-card p { margin: 14px 0 10px; color: #758b7d; line-height: 1.5; font-size: 10px; }
+.host-meeting-open { width: 100%; padding: 11px; border: 1px solid #dceadf; border-radius: 11px; background: #f6faf7; color: #4f8060; font-weight: 700; font-size: 11px; cursor: pointer; }
+.host-list-note { margin: 22px 2px 0; color: #84978b; font-size: 10px; line-height: 1.7; }

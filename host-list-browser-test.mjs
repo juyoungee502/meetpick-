@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createProductionServer } from './production-server.mjs';
+import { MeetingsStore } from './server/meetings-store.mjs';
+
+const store = new MeetingsStore();
+const server = createProductionServer(store);
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({ channel:'chrome', headless:true });
+try {
+  const make = (name) => store.createMeeting({name,participantLimit:2,year:2026,month:10,rangeStart:2,rangeEnd:8,hostAvailability:{5:{periods:['afternoon'],startTime:'15:00',endTime:'16:30'}}});
+  const first = await make('첫 번째 모임');
+  const second = await make('두 번째 모임');
+  await store.submitAvailability(second.meeting.code,{availability:{5:{periods:['afternoon'],startTime:'15:00',endTime:'16:30'}}});
+  await store.finalize(second.meeting.code,second.hostToken,{day:5,startTime:'15:00',endTime:'16:00'});
+  const context = await browser.newContext({viewport:{width:390,height:844}});
+  await context.addInitScript(({a,b}) => {
+    localStorage.setItem(`meetpick:host:${a.meeting.code}`,a.hostToken);
+    localStorage.setItem(`meetpick:host:${b.meeting.code}`,b.hostToken);
+    localStorage.setItem('meetpick:last-host',b.meeting.code);
+  },{a:first,b:second});
+  const page = await context.newPage();
+  await page.goto(origin);
+  await page.locator('#resumeHost').click();
+  const cards = page.locator('.host-meeting-card');
+  await cards.first().waitFor();
+  assert.equal(await cards.count(),2);
+  const firstCard = cards.filter({hasText:'첫 번째 모임'});
+  const secondCard = cards.filter({hasText:'두 번째 모임'});
+  assert.match(await firstCard.innerText(),/1\/2명 응답/);
+  assert.match(await secondCard.innerText(),/약속 확정/);
+  await firstCard.getByRole('button').click();
+  await page.getByRole('heading',{name:'우리 언제 만날까요?'}).waitFor();
+  await page.locator('#resultsBack').click();
+  await cards.filter({hasText:'두 번째 모임'}).getByRole('button').click();
+  await page.getByRole('heading',{name:'드디어 만나요!'}).waitFor();
+  assert.equal(await page.locator('#finalTime').innerText(),'15:00 – 16:00');
+  await page.locator('#finalHostList').click();
+  await page.getByRole('heading',{name:'내가 만든 모임'}).waitFor();
+  await page.goto(`${origin}/?host=${first.meeting.code}`);
+  await page.getByRole('heading',{name:'우리 언제 만날까요?'}).waitFor();
+  await page.locator('#resultsBack').click();
+  await page.getByRole('button',{name:'홈으로 돌아가기'}).click();
+  await page.locator('#startButton').click();
+  assert.equal(await page.locator('#meetingName').inputValue(),'');
+  await page.locator('#meetingName').fill('새 모임');
+  await page.locator('#detailsNext').click();
+  assert.equal(await page.locator('#availabilityNext').isDisabled(),true);
+  await context.close();
+  console.log('Browser: legacy host keys, multiple meetings, status, navigation, and notification links passed');
+} finally { await browser.close(); await new Promise((resolve) => server.close(resolve)); }
