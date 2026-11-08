@@ -314,7 +314,7 @@ function renderParticipantPeriods() {
 }
 function renderParticipantScreen() {
   if (state.participantActiveDay < state.rangeStart || state.participantActiveDay > state.rangeEnd) state.participantActiveDay = state.rangeStart;
-  $("#participantMeetingName").textContent = $("#meetingName").value.trim() || "유주영친구들모임";
+  $("#participantMeetingName").textContent = $("#meetingName").value.trim() || "친구들과 저녁 약속";
   $("#participantMeetingName").nextElementSibling.textContent = `주최자가 정한 기간 · ${state.month + 1}월 ${state.rangeStart}–${state.rangeEnd}일`;
   const isHost = state.availabilityContext === "host";
   $("#participantNameCard").hidden = isHost;

@@ -67,8 +67,8 @@
         <form id="detailsForm" class="detail-form setup-form">
           <div class="setup-card meeting-setup-card">
             <div class="setup-card-head"><span class="setup-icon">⌕</span><div><label for="meetingName">모임 이름</label><small>친구들이 바로 알아볼 수 있게 적어주세요.</small></div><b><span id="nameCount">0</span>/30</b></div>
-            <input id="meetingName" class="setup-text-input" type="text" placeholder="예: 유주영친구들모임" maxlength="30" autocomplete="off" />
-            <div class="setup-suggestions" aria-label="모임 이름 예시"><button type="button" data-meeting-name="유주영친구들모임">유주영친구들모임</button><button type="button" data-meeting-name="주말 나들이">주말 나들이</button><button type="button" data-meeting-name="프로젝트 회의">프로젝트 회의</button></div>
+            <input id="meetingName" class="setup-text-input" type="text" placeholder="예: 친구들과 저녁 약속" maxlength="30" autocomplete="off" />
+            <div class="setup-suggestions" aria-label="모임 이름 예시"><button type="button" data-meeting-name="친구들과 저녁 약속">친구들과 저녁 약속</button><button type="button" data-meeting-name="주말 나들이">주말 나들이</button><button type="button" data-meeting-name="프로젝트 회의">프로젝트 회의</button></div>
           </div>
           <div class="setup-card headcount-setup-card">
             <div class="setup-card-head"><span class="setup-icon people">♧</span><div><label for="participantCount">몇 명이 함께하나요?</label><small>나를 포함한 전체 인원이에요.</small></div></div>
@@ -122,9 +122,9 @@
           <div class="review-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <span class="review-icon">✓</span>
           <span class="review-ready">READY TO MEET</span>
-          <small>모임 이름</small><h2 id="reviewName">유주영친구들모임</h2>
+          <small>모임 이름</small><h2 id="reviewName">친구들과 저녁 약속</h2>
           <div class="review-people" aria-label="참여 예정 인원">
-            <span>유</span><span>친</span><span>구</span><span class="more" id="reviewPeopleMore">+3</span>
+            <span>😊</span><span>😎</span><span>🥳</span><span class="more" id="reviewPeopleMore">+3</span>
           </div>
           <dl>
             <div><dt><span>♧</span> 참여 인원</dt><dd id="reviewCount">6명</dd></div>
@@ -147,7 +147,7 @@
         <h1 id="complete-title">모임이 만들어졌어요!</h1>
         <p>친구들에게 링크를 보내고<br />가능한 시간을 함께 모아보세요.</p>
         <div class="complete-meeting-card">
-          <div><small>우리 모임</small><strong id="completeMeetingName">유주영친구들모임</strong></div>
+          <div><small>우리 모임</small><strong id="completeMeetingName">친구들과 저녁 약속</strong></div>
           <span id="completeMeetingRange">11월 2–25일</span>
         </div>
         <div class="link-label"><span>↗</span><div><strong>참여 링크</strong><small>로그인 없이 바로 참여할 수 있어요</small></div></div>
@@ -244,7 +244,7 @@
           <h1 id="participant-title">나는 언제 가능한가요?</h1>
           <p id="participantDescription">주최자 본인의 세부 날짜와 시간을 먼저 골라주세요.</p>
         </div>
-        <label class="participant-name-card" id="participantNameCard" hidden><strong>이름 또는 별명 <span>선택</span></strong><small>주최자가 누구의 일정인지 알 수 있어요.</small><input id="participantName" type="text" maxlength="20" placeholder="예: 주영" autocomplete="nickname" /></label>
+        <label class="participant-name-card" id="participantNameCard" hidden><strong>이름 또는 별명 <span>선택</span></strong><small>주최자가 누구의 일정인지 알 수 있어요.</small><input id="participantName" type="text" maxlength="20" placeholder="예: 민지" autocomplete="nickname" /></label>
         <div class="input-method" role="group" aria-label="가능 시간 입력 방법">
           <p>어떤 방법이 편하세요?</p>
           <div class="input-method-options">

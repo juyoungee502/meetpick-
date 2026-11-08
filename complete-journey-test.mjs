@@ -12,7 +12,7 @@ try {
   const host=await hostContext.newPage();
   await host.goto(origin);
   await host.locator('#startButton').click();
-  await host.locator('#meetingName').fill('전체 흐름 테스트');
+  await host.getByRole('button',{name:'친구들과 저녁 약속',exact:true}).click();
   await host.locator('#participantCount').fill('2');
   await host.locator('#detailsNext').click();
   await host.locator('#nextMonth').click();

@@ -12,7 +12,7 @@ const homeSubtitle = await page.locator(".home-copy p").innerText();
 await page.getByRole("button", { name: "모임 만들기" }).click();
 await page.screenshot({ path: "screenshots/meetpick-details-redesign.png", fullPage: true });
 const meetingPlaceholder = await page.locator("#meetingName").getAttribute("placeholder");
-await page.getByRole("button", { name: "유주영친구들모임" }).click();
+await page.getByRole("button", { name: "친구들과 저녁 약속" }).click();
 await page.getByRole("button", { name: "8명" }).click();
 const selectedCount = await page.locator("#participantCount").inputValue();
 const detailsEnabled = await page.locator("#detailsNext").isEnabled();
@@ -94,7 +94,7 @@ const resumedHost = await page.locator("#resultResponseCount").textContent();
 const secondPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 await secondPage.goto("http://127.0.0.1:4311", { waitUntil: "networkidle" });
 await secondPage.getByRole("button", { name: "모임 만들기" }).click();
-await secondPage.getByRole("button", { name: "유주영친구들모임" }).click();
+await secondPage.getByRole("button", { name: "친구들과 저녁 약속" }).click();
 await secondPage.locator("#detailsNext").click();
 await secondPage.locator("#availabilityNext").click();
 await secondPage.getByRole("button", { name: "3,5,9,11일에는 밤 10시 이후 다 가능" }).click();
@@ -116,7 +116,7 @@ await secondPage.screenshot({ path: "screenshots/meetpick-ai-specific-dates.png"
 const multiClausePage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 await multiClausePage.goto("http://127.0.0.1:4311", { waitUntil: "networkidle" });
 await multiClausePage.getByRole("button", { name: "모임 만들기" }).click();
-await multiClausePage.getByRole("button", { name: "유주영친구들모임" }).click();
+await multiClausePage.getByRole("button", { name: "친구들과 저녁 약속" }).click();
 await multiClausePage.locator("#detailsNext").click();
 await multiClausePage.locator("#availabilityNext").click();
 await multiClausePage.locator("#participantNaturalInput").fill("5,6,7일은 밤 9시 이후엔 가능하고 8일엔 밤 8시 이후 가능");
@@ -133,7 +133,7 @@ await multiClausePage.screenshot({ path: "screenshots/meetpick-multi-clause-inpu
 const safePage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 await safePage.goto("http://127.0.0.1:4311", { waitUntil: "networkidle" });
 await safePage.getByRole("button", { name: "모임 만들기" }).click();
-await safePage.getByRole("button", { name: "유주영친구들모임" }).click();
+await safePage.getByRole("button", { name: "친구들과 저녁 약속" }).click();
 await safePage.locator("#detailsNext").click();
 await safePage.locator("#availabilityNext").click();
 await safePage.locator("#participantNaturalInput").fill("다음 주 화요일 밤 9시 이후 가능");
@@ -145,4 +145,4 @@ const dimensions = await secondPage.evaluate(() => ({ scrollWidth: document.docu
 console.log(JSON.stringify({ homeTitle, homeSubtitle, meetingPlaceholder, selectedCount, detailsEnabled, aiCardHeight: aiCardBox?.height, aiKicker, ambiguityButtons, selectedBeforeConfirm, selectedBeforePreviewConfirm, previewRows, selectedAfterConfirm, appliedResult, selectedLabels, exactNote, reviewName, reviewCelebration, completeName, completeVisual, createdLinkText, joinedMeetingName, storedResponseCount, restoredSelections, restoredTime, manualInterval, restoredInterval, resumedHost, renderedBestSlots, cancelledSelections, validationVisible, invalidSelections, exampleSelected, exampleResult, multiClauseSelected, multiClauseResult, dayFiveExact, dayEightExact, unsafeAutoSelections, unsupportedVisible, dimensions, problems }, null, 2));
 
 await browser.close();
-if (!homeTitle.includes("모임의 즐거움") || homeSubtitle !== "약속 잡기는 쉽게, 만남은 즐겁게." || meetingPlaceholder !== "예: 유주영친구들모임" || selectedCount !== "8" || !detailsEnabled || (aiCardBox?.height ?? 0) < 230 || ambiguityButtons !== 3 || selectedBeforeConfirm !== 0 || selectedBeforePreviewConfirm !== 0 || previewRows !== 4 || selectedAfterConfirm !== 4 || !exactNote.includes("22:00–23:00") || reviewName !== "유주영친구들모임" || !reviewCelebration || completeName !== "유주영친구들모임" || !completeVisual || !/^127\.0\.0\.1:4311\/join\/(?:[A-Z2-9]{7}|[A-F0-9]{16})$/.test(createdLinkText) || joinedMeetingName !== "유주영친구들모임" || storedResponseCount !== 2 || restoredSelections !== 4 || !restoredTime.includes("22:00") || !manualInterval.includes("15:30–16:30") || !restoredInterval.includes("15:30–16:30") || resumedHost !== "2명" || renderedBestSlots < 1 || cancelledSelections !== 0 || !validationVisible || invalidSelections !== 0 || exampleSelected !== 4 || multiClauseSelected !== 4 || !dayFiveExact.includes("21:00") || !dayEightExact.includes("20:00") || unsafeAutoSelections !== 0 || !unsupportedVisible || dimensions.scrollWidth !== dimensions.clientWidth || problems.length) process.exitCode = 1;
+if (!homeTitle.includes("모임의 즐거움") || homeSubtitle !== "약속 잡기는 쉽게, 만남은 즐겁게." || meetingPlaceholder !== "예: 친구들과 저녁 약속" || selectedCount !== "8" || !detailsEnabled || (aiCardBox?.height ?? 0) < 230 || ambiguityButtons !== 3 || selectedBeforeConfirm !== 0 || selectedBeforePreviewConfirm !== 0 || previewRows !== 4 || selectedAfterConfirm !== 4 || !exactNote.includes("22:00–23:00") || reviewName !== "친구들과 저녁 약속" || !reviewCelebration || completeName !== "친구들과 저녁 약속" || !completeVisual || !/^127\.0\.0\.1:4311\/join\/(?:[A-Z2-9]{7}|[A-F0-9]{16})$/.test(createdLinkText) || joinedMeetingName !== "친구들과 저녁 약속" || storedResponseCount !== 2 || restoredSelections !== 4 || !restoredTime.includes("22:00") || !manualInterval.includes("15:30–16:30") || !restoredInterval.includes("15:30–16:30") || resumedHost !== "2명" || renderedBestSlots < 1 || cancelledSelections !== 0 || !validationVisible || invalidSelections !== 0 || exampleSelected !== 4 || multiClauseSelected !== 4 || !dayFiveExact.includes("21:00") || !dayEightExact.includes("20:00") || unsafeAutoSelections !== 0 || !unsupportedVisible || dimensions.scrollWidth !== dimensions.clientWidth || problems.length) process.exitCode = 1;
