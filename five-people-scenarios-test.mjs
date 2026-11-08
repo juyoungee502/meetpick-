@@ -26,6 +26,7 @@ async function createHost(name) {
   await page.locator('#calendar button.day').filter({hasText:/^7$/}).click();
   await page.locator('#calendar button.day').filter({hasText:/^30$/}).click();
   await page.locator('#availabilityNext').click();
+  await page.locator('#modeManual').click();
   await page.locator('[data-participant-period="evening"]').click();
   await page.locator('#submitAvailability').click();
   await page.locator('#createMeeting').click();
@@ -52,6 +53,7 @@ async function participate(link,number,mode='same') {
     await page.locator('#submitAvailability').click();
     await page.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();
   } else {
+    await page.locator('#modeManual').click();
     if(mode==='different') await page.locator('#participantCalendar .day[aria-label^="11월 8일"]').click();
     await page.locator('[data-participant-period="evening"]').click();
     await page.locator('#submitAvailability').click();

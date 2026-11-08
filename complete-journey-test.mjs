@@ -19,6 +19,7 @@ try {
   await host.locator('#calendar button.day').filter({hasText:/^10$/}).click();
   await host.locator('#calendar button.day').filter({hasText:/^15$/}).click();
   await host.locator('#availabilityNext').click();
+  await host.locator('#modeManual').click();
   await host.locator('[data-participant-period="evening"]').click();
   await host.locator('#submitAvailability').click();
   await host.locator('#createMeeting').click();
@@ -29,6 +30,7 @@ try {
   await guest.goto(link);
   await guest.getByRole('button',{name:'초대에 응답하기'}).click();
   await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
+  await guest.locator('#modeManual').click();
   await guest.locator('[data-participant-period="evening"]').click();
   await guest.locator('#submitAvailability').click();
   await guest.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();

@@ -5,6 +5,7 @@ const state = {
   rangeEnd: 25,
   participantActiveDay: 2,
   availabilityContext: "host",
+  availabilityMode: "natural",
   availabilityByContext: { host: {}, guest: {} },
   exactStartByContext: { host: {}, guest: {} },
   exactEndByContext: { host: {}, guest: {} },
@@ -326,6 +327,26 @@ function renderParticipantScreen() {
   $("#submitAvailability").textContent = isHost ? "내 가능 시간 입력 완료" : "가능 시간 제출";
   renderParticipantCalendar();
   renderParticipantPeriods();
+  renderAvailabilityMode();
+}
+function renderAvailabilityMode() {
+  const natural = state.availabilityMode === "natural";
+  $("#naturalModePanel").hidden = !natural;
+  $("#manualModePanel").hidden = natural;
+  $("#submitAvailability").hidden = natural;
+  $("#modeNatural").setAttribute("aria-pressed", String(natural));
+  $("#modeManual").setAttribute("aria-pressed", String(!natural));
+  const selected = rangeDays().filter((day) => selectedPeriods(day).size).length;
+  $("#manualSelectionSummary").textContent = selected ? `${selected}개 날짜 선택됨 · 날짜를 눌러 시간을 수정할 수 있어요.` : "달력에서 날짜를 누르고 가능한 시간을 선택해 주세요.";
+}
+function setAvailabilityMode(mode) {
+  if (mode === "manual" && pendingNaturalInput) {
+    pendingNaturalInput = null;
+    $("#participantParseResult").hidden = true;
+    toast("확인하지 않은 문장은 적용되지 않았어요.");
+  }
+  state.availabilityMode = mode;
+  renderAvailabilityMode();
 }
 function formatSpokenTime(value) {
   if (value === "24:00") return "자정";
@@ -491,6 +512,7 @@ function showNaturalPreview(parsed) {
     result.className = "parse-result";
     result.textContent = `${prepared.length}개 날짜를 달력에 표시했어요. 날짜를 누르면 시간을 다시 수정할 수 있어요.`;
     renderParticipantScreen();
+    setAvailabilityMode("manual");
   });
   actions.append(confirm, revise);
   result.append(actions);
@@ -566,6 +588,7 @@ $("#prevMonth").addEventListener("click", () => { state.month -= 1; if (state.mo
 $("#nextMonth").addEventListener("click", () => { state.month += 1; if (state.month > 11) { state.month = 0; state.year += 1; } state.rangeStart = null; state.rangeEnd = null; renderHostCalendar(); });
 $("#availabilityNext").addEventListener("click", () => {
   state.availabilityContext = "host";
+  state.availabilityMode = "natural";
   state.participantActiveDay = state.rangeStart;
   showScreen("participant");
 });
@@ -653,6 +676,8 @@ async function enablePushNotifications() {
 $("#enablePush").addEventListener("click", enablePushNotifications);
 $("#enablePushResults").addEventListener("click", enablePushNotifications);
 $("#participantBack").addEventListener("click", () => showScreen(state.isSharedGuest ? (localStorage.getItem(`meetpick:response:${state.meetingCode}`) ? "waiting" : "invitation") : state.availabilityContext === "host" ? "availability" : "complete"));
+$("#modeNatural").addEventListener("click", () => setAvailabilityMode("natural"));
+$("#modeManual").addEventListener("click", () => setAvailabilityMode("manual"));
 $("#invitationRespond").addEventListener("click", () => showScreen("participant"));
 $("#invitationCreate").addEventListener("click", () => window.location.assign('/?create=1'));
 $$('[data-participant-period]').forEach((button) => button.addEventListener('click', () => {
@@ -745,7 +770,7 @@ async function copyMeetingLink() {
 $("#copyLink").addEventListener("click", copyMeetingLink);
 $("#resultCopyLink").addEventListener("click", copyMeetingLink);
 $("#finalCopyLink").addEventListener("click", copyMeetingLink);
-$("#editGuest").addEventListener("click", () => showScreen("participant"));
+$("#editGuest").addEventListener("click", () => { state.availabilityMode = "manual"; showScreen("participant"); });
 $("#checkFinal").addEventListener("click", async () => {
   try {
     const { finalization } = await MeetPickApi.getFinal(state.meetingCode);
@@ -844,6 +869,7 @@ async function initializeSharedMeeting() {
       return;
     }
     state.availabilityContext = "guest";
+    state.availabilityMode = "natural";
     $("#participantName").value = "";
     state.availabilityByContext.guest = {};
     state.exactStartByContext.guest = {};

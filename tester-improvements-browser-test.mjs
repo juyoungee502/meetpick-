@@ -12,6 +12,7 @@ try {
   await guest.goto(`${origin}/join/${meeting.meeting.code}`);
   await guest.getByRole('button',{name:'초대에 응답하기'}).click();
   await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
+  await guest.locator('#modeManual').click();
   await guest.locator('#participantName').fill('<img>');
   await guest.locator('#participantCalendar .day[aria-label^="11월 5일"]').click();
   await guest.locator('[data-participant-period="evening"]').click();

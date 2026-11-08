@@ -13,7 +13,7 @@
     "eval:parser": "node parser-diversity-eval.mjs",
     "test:api": "node --test meeting-api-test.mjs",
     "test:production": "node --test production-server-test.mjs vercel-adapter-test.mjs push-test.mjs",
-    "test:browser": "node invitation-flow-test.mjs && node complete-journey-test.mjs && node host-list-browser-test.mjs && node result-people-browser-test.mjs && node finalization-browser-test.mjs && node tester-improvements-browser-test.mjs"
+    "test:browser": "node input-mode-browser-test.mjs && node invitation-flow-test.mjs && node complete-journey-test.mjs && node host-list-browser-test.mjs && node result-people-browser-test.mjs && node finalization-browser-test.mjs && node tester-improvements-browser-test.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.64.1",

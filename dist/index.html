@@ -245,6 +245,14 @@
           <p id="participantDescription">주최자 본인의 세부 날짜와 시간을 먼저 골라주세요.</p>
         </div>
         <label class="participant-name-card" id="participantNameCard" hidden><strong>이름 또는 별명 <span>선택</span></strong><small>주최자가 누구의 일정인지 알 수 있어요.</small><input id="participantName" type="text" maxlength="20" placeholder="예: 주영" autocomplete="nickname" /></label>
+        <div class="input-method" role="group" aria-label="가능 시간 입력 방법">
+          <p>어떤 방법이 편하세요?</p>
+          <div class="input-method-options">
+            <button id="modeNatural" type="button" aria-pressed="true"><span aria-hidden="true">✦</span><strong>말로 한 번에</strong><small>문장으로 간편하게</small></button>
+            <button id="modeManual" type="button" aria-pressed="false"><span aria-hidden="true">▦</span><strong>직접 선택</strong><small>달력에서 하나씩</small></button>
+          </div>
+        </div>
+        <div id="naturalModePanel">
         <div class="nl-card participant-ai">
           <span class="ai-kicker">가장 빠른 방법</span>
           <div class="nl-title"><span>✦</span><div><strong>일일이 누르기 귀찮다면 말로 한 번에</strong><small>입력한 날짜와 시간을 달력에서 확인하고 수정하세요.</small></div></div>
@@ -253,6 +261,10 @@
           <div class="time-writing-guide"><strong>시간 표현 팁</strong><span><b>아침 10시</b> = 10:00</span><span><b>밤 10시</b> = 22:00</span><small>‘10시’만 쓰면 오전인지 밤인지 한 번 확인해요.</small></div>
         </div>
         <div class="parse-result" id="participantParseResult" hidden aria-live="polite"></div>
+        <p class="natural-next-hint">입력 결과를 확인하면 달력에서 더 자세히 수정할 수 있어요.</p>
+        </div>
+        <div id="manualModePanel" hidden>
+        <div class="manual-selection-summary" id="manualSelectionSummary" aria-live="polite"></div>
         <section class="calendar-card participant-calendar-card" aria-labelledby="participantMonthLabel">
           <header><span></span><h2 id="participantMonthLabel">2026년 11월</h2><span></span></header>
           <div class="calendar-hint"><span>주최자 후보 기간</span><strong id="participantRangeLabel">11월 2–30일</strong></div>
@@ -268,13 +280,14 @@
             <button type="button" data-participant-period="afternoon"><i>◐</i><span>오후<small>12–18시</small></span><b></b></button>
             <button type="button" data-participant-period="evening"><i>☾</i><span>저녁<small>18–24시</small></span><b></b></button>
           </div>
-          <div class="exact-time-picker">
-            <strong>정확한 시간 직접 선택</strong>
+          <details class="exact-time-picker">
+            <summary>정확한 시간 직접 선택</summary>
             <div><label>시작 <input id="exactStart" type="time" step="1800" /></label><label>종료 <input id="exactEnd" type="time" step="1800" /></label><button id="applyExactTime" type="button">적용</button></div>
             <small>같은 날의 시작·종료 시간을 선택해 주세요.</small>
-          </div>
+          </details>
         </section>
-        <button class="bottom-cta in-flow" id="submitAvailability" type="button">내 가능 시간 입력 완료</button>
+        </div>
+        <button class="bottom-cta in-flow" id="submitAvailability" type="button" hidden>내 가능 시간 입력 완료</button>
         <button class="preview-button" id="submitUnavailable" type="button" hidden>이 기간에는 가능한 시간이 없어요</button>
       </section>
     </main>

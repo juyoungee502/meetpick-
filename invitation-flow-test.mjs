@@ -25,6 +25,7 @@ try {
   assert.equal(new URL(other.url()).search,'');
   await guest.locator('#invitationRespond').click();
   await guest.getByRole('heading',{name:'언제 시간 괜찮아요?'}).waitFor();
+  await guest.locator('#modeManual').click();
   await guest.locator('[data-participant-period="evening"]').click();
   await guest.locator('#submitAvailability').click();
   await guest.getByRole('heading',{name:'가능한 시간을 전했어요!'}).waitFor();
