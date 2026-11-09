@@ -143,27 +143,29 @@
           <img src="/meetpick-hero.png" alt="친구들이 연결된 MeetPick 모임" />
           <span class="complete-mark">✓</span>
         </div>
-        <span class="complete-kicker">MEETPICK READY</span>
         <h1 id="complete-title">모임이 만들어졌어요!</h1>
-        <p>친구들에게 링크를 보내고<br />가능한 시간을 함께 모아보세요.</p>
+        <p>친구들에게 참여 링크를 보내주세요.<br />로그인 없이 바로 응답할 수 있어요.</p>
         <div class="complete-meeting-card">
           <div><small>우리 모임</small><strong id="completeMeetingName">친구들과 저녁 약속</strong></div>
           <span id="completeMeetingRange">11월 2–25일</span>
         </div>
-        <div class="link-label"><span>↗</span><div><strong>참여 링크</strong><small>로그인 없이 바로 참여할 수 있어요</small></div></div>
-        <div class="link-box"><span id="meetingLink">meetpick.app/join/MP-2411</span><button id="copyLink" type="button">복사</button></div>
-        <button class="results-button" id="viewResults" type="button">현재 응답 결과 보기</button>
-        <button class="preview-button" data-host-backup type="button">주최자 비밀 링크 보관하기</button>
-        <div class="backup-info" hidden><p>이 링크가 있으면 누구나 주최자로 모임을 관리할 수 있어요. 친구에게 보내지 말고 본인만 보관하세요.</p><input type="text" readonly aria-label="주최자 비밀 링크" /></div>
-        <button class="results-button" id="enablePush" type="button">친구들 응답 완료 알림 받기</button>
-        <small id="pushStatus" role="status">알림을 켜면 모두 응답했을 때 알려드려요.</small>
-        <button class="preview-button" id="previewParticipant" type="button">참여자 화면 미리보기</button>
-        <div class="complete-guide">
-          <strong>이제 이렇게 진행돼요</strong>
-          <div><span><b>1</b>링크 복사</span><i>›</i><span><b>2</b>친구에게 공유</span><i>›</i><span><b>3</b>결과 확인</span></div>
-          <p>친구들의 일정이 모이면 가장 좋은 시간을 한눈에 볼 수 있어요.</p>
+        <div class="complete-invite"><div class="complete-invite-title"><span aria-hidden="true">↗</span><div><strong>친구 초대하기</strong><small>복사한 링크를 친구들에게 보내주세요</small></div></div>
+          <div class="link-box"><span id="meetingLink">meetpick.app/join/MP-2411</span></div>
+          <button class="bottom-cta in-flow" id="copyLink" type="button">참여 링크 복사하기</button>
         </div>
-        <button class="bottom-cta" id="goHome" type="button">홈으로</button>
+        <button class="preview-button complete-results" id="viewResults" type="button">응답 현황 보기 <span aria-hidden="true">→</span></button>
+        <details class="complete-settings">
+          <summary><span>주최자 설정</span><small>알림 · 비밀 링크 · 미리보기</small></summary>
+          <div class="complete-settings-content">
+            <button class="preview-button" data-host-backup type="button">주최자 비밀 링크 보관하기</button>
+            <div class="backup-info" hidden><p>이 링크가 있으면 누구나 주최자로 모임을 관리할 수 있어요. 친구에게 보내지 말고 본인만 보관하세요.</p><input type="text" readonly aria-label="주최자 비밀 링크" /></div>
+            <button class="preview-button" id="enablePush" type="button">친구들 응답 완료 알림 받기</button>
+            <small id="pushStatus" role="status">알림을 켜면 모두 응답했을 때 알려드려요.</small>
+            <button class="preview-button" id="previewParticipant" type="button">참여자 화면 미리보기</button>
+          </div>
+        </details>
+        <p class="complete-backup-hint">다른 기기에서도 관리하려면 주최자 설정에서 비밀 링크를 보관해 주세요.</p>
+        <button class="complete-home" id="goHome" type="button">홈으로</button>
       </section>
 
       <section class="screen flow-screen results-screen" data-screen="results" aria-labelledby="results-title">

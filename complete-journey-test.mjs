@@ -25,6 +25,17 @@ try {
   await host.locator('#createMeeting').click();
   await host.getByRole('heading',{name:'모임이 만들어졌어요!'}).waitFor();
   const link=`http://${await host.locator('#meetingLink').innerText()}`;
+  assert.equal(await host.locator('#copyLink').isVisible(),true);
+  assert.equal(await host.locator('[data-screen="complete"] [data-host-backup]').isVisible(),false);
+  if (process.env.MEETPICK_SCREENSHOTS) await host.screenshot({path:'outputs/complete-optimized.png',fullPage:true});
+  await hostContext.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+  await host.locator('#copyLink').click();
+  assert.equal(await host.evaluate(()=>navigator.clipboard.readText()),link);
+  await host.locator('.complete-settings summary').click();
+  assert.equal(await host.locator('[data-screen="complete"] [data-host-backup]').isVisible(),true);
+  assert.equal(await host.locator('#enablePush').isVisible(),true);
+  assert.equal(await host.locator('#previewParticipant').isVisible(),true);
+  await host.locator('.complete-settings summary').click();
   const guestContext=await browser.newContext({viewport:{width:390,height:844}});
   const guest=await guestContext.newPage();
   await guest.goto(link);
